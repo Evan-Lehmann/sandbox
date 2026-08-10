@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { User, UserCircle, Settings, HelpCircle, LogOut } from 'lucide-react';
-import logo from '../assets/logo.png';
+import logo from '../assets/wagerlyLogo.png';
 
 const BALANCE = 493.08;
 
@@ -22,7 +22,7 @@ export default function Header() {
   return (
     <header className="header">
       <div className="header-left">
-        <img src={logo} alt="scrims.io" className="logo" />
+        <img src={logo} alt="wagerly.gg" className="logo" draggable="false" />
       </div>
 
       <nav className="header-center">

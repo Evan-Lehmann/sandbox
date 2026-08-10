@@ -14,12 +14,10 @@ function App() {
         <Route
           path="/"
           element={
-            <>
+            <div className="page-content">
               <PromoBanner />
-              <div className="page-content">
-                <GamesPage />
-              </div>
-            </>
+              <GamesPage />
+            </div>
           }
         />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
