@@ -20,9 +20,12 @@
   box-sizing: border-box;
 }
 
-body {
+html, body {
   margin: 0;
   background: var(--bg);
+}
+
+body {
   color: var(--text-primary);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;

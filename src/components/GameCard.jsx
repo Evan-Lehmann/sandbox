@@ -1,6 +1,17 @@
-export default function GameCard({ title, studio, icon: Icon, thumbnail, players, badge }) {
+export default function GameCard({ title, studio, icon: Icon, thumbnail, badge, live, onSelect }) {
+  const handleClick = () => {
+    if (!live) return;
+    onSelect?.(title);
+  };
+
   return (
-    <div className="game-card">
+    <div
+      className={`game-card${live ? '' : ' game-card-disabled'}`}
+      onClick={handleClick}
+      role="button"
+      tabIndex={live ? 0 : -1}
+      aria-disabled={!live}
+    >
       <div
         className="game-card-thumb"
         style={thumbnail ? { backgroundImage: `url(${thumbnail})` } : undefined}
@@ -9,14 +20,10 @@ export default function GameCard({ title, studio, icon: Icon, thumbnail, players
         {!thumbnail && Icon && (
           <Icon size={44} strokeWidth={1.5} className="game-card-icon" />
         )}
-        <div className="game-card-overlay">
-          <h3>{title}</h3>
-        </div>
       </div>
       <div className="game-card-stat">
         <span className="game-card-dot" />
-        <span className="game-card-count">{players}</span>
-        <span className="game-card-playing">playing</span>
+        <span className="game-card-title">{title}</span>
       </div>
     </div>
   );

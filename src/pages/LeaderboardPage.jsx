@@ -13,8 +13,6 @@ const players = [
   { rank: 10, name: 'LunarByte', avatar: 'https://api.dicebear.com/9.x/shapes/svg?seed=p10', winnings: 4210, wins: 59, winRate: 45 },
 ];
 
-const periods = ['Today', 'This Week', 'All Time'];
-
 const rankColors = { 1: '#f2b84b', 2: '#c9c9d6', 3: '#c78a4a' };
 
 export default function LeaderboardPage() {
@@ -24,14 +22,6 @@ export default function LeaderboardPage() {
         <div className="section-header leaderboard-header">
           <Crown size={18} color="var(--gold)" />
           <h2>Leaderboard</h2>
-        </div>
-
-        <div className="period-tabs">
-          {periods.map((p, i) => (
-            <button key={p} className={`period-tab${i === 2 ? ' period-tab-active' : ''}`} disabled={i !== 2}>
-              {p}
-            </button>
-          ))}
         </div>
 
         <div className="podium">

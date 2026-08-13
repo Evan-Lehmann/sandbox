@@ -1,10 +1,11 @@
+import { NavLink } from 'react-router-dom';
+
 const footerLinks = [
-  'Help Center',
-  'Terms of Service',
-  'Privacy Policy',
-  'Responsible Gaming',
-  'Fairness & RNG',
-  'Contact Us',
+  { label: 'Help Center', to: '/help' },
+  { label: 'Terms of Service', to: '/terms' },
+  { label: 'Privacy Policy', to: '/privacy' },
+  { label: 'Responsible Gaming', to: '/responsible-gaming' },
+  { label: 'Fairness & RNG', to: '/fairness' },
 ];
 
 export default function Footer() {
@@ -16,9 +17,9 @@ export default function Footer() {
         <div className="footer-inner">
           <nav className="footer-links-row">
             {footerLinks.map((link) => (
-              <button key={link} className="footer-link" disabled>
-                {link}
-              </button>
+              <NavLink key={link.label} to={link.to} className="footer-link footer-link-active">
+                {link.label}
+              </NavLink>
             ))}
           </nav>
 

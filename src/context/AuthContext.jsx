@@ -1,0 +1,92 @@
+import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { supabase } from '../lib/supabase';
+
+const AuthContext = createContext(undefined);
+
+export function AuthProvider({ children }) {
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchProfile = useCallback(async (userId) => {
+    if (!userId) {
+      setProfile(null);
+      return;
+    }
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, username, balance_cents, date_of_birth, created_at')
+      .eq('id', userId)
+      .single();
+
+    if (!error) setProfile(data);
+  }, []);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      if (session?.user) fetchProfile(session.user.id);
+      setLoading(false);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      if (session?.user) {
+        fetchProfile(session.user.id);
+      } else {
+        setProfile(null);
+      }
+    });
+
+    return () => listener.subscription.unsubscribe();
+  }, [fetchProfile]);
+
+  const signUp = (email, password, username, dateOfBirth) =>
+    supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { username, date_of_birth: dateOfBirth } },
+    });
+
+  const signIn = (email, password) =>
+    supabase.auth.signInWithPassword({ email, password });
+
+  const signOut = () => supabase.auth.signOut();
+
+  const isUsernameAvailable = async (username) => {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id')
+      .ilike('username', username)
+      .maybeSingle();
+
+    if (error) return null;
+    return !data;
+  };
+
+  const refreshProfile = () => fetchProfile(session?.user?.id);
+
+  const value = {
+    session,
+    user: session?.user ?? null,
+    profile,
+    balanceDollars: profile ? profile.balance_cents / 100 : 0,
+    isAuthenticated: !!session,
+    loading,
+    signUp,
+    signIn,
+    signOut,
+    isUsernameAvailable,
+    refreshProfile,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (ctx === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return ctx;
+}

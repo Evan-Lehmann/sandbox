@@ -1,12 +1,14 @@
 import { useState, useRef, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
-import { User, UserCircle, Settings, HelpCircle, LogOut } from 'lucide-react';
-import logo from '../assets/wagerlyLogo.png';
-
-const BALANCE = 493.08;
+import { User, Settings, LogOut } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import AuthModal from './AuthModal';
+import logo from '../assets/logo.png';
 
 export default function Header() {
+  const { isAuthenticated, profile, balanceDollars, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -19,6 +21,19 @@ export default function Header() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const handleAccountClick = () => {
+    if (isAuthenticated) {
+      setMenuOpen((open) => !open);
+    } else {
+      setAuthModalOpen(true);
+    }
+  };
+
+  const handleLogOut = async () => {
+    await signOut();
+    setMenuOpen(false);
+  };
+
   return (
     <header className="header">
       <div className="header-left">
@@ -26,44 +41,41 @@ export default function Header() {
       </div>
 
       <nav className="header-center">
-        <NavLink
-          to="/"
-          className={({ isActive }) => `nav-link${isActive ? ' nav-link-active' : ''}`}
-        >
+        <NavLink to="/" className={({ isActive }) => `nav-link${isActive ? ' nav-link-active' : ''}`}>
           Play
         </NavLink>
-        <NavLink
-          to="/leaderboard"
-          className={({ isActive }) => `nav-link${isActive ? ' nav-link-active' : ''}`}
-        >
+        <NavLink to="/leaderboard" className={({ isActive }) => `nav-link${isActive ? ' nav-link-active' : ''}`}>
           Leaderboard
         </NavLink>
-        <button className="nav-link">Promotions</button>
+        <NavLink to="/promotions" className={({ isActive }) => `nav-link${isActive ? ' nav-link-active' : ''}`}>
+          Promotions
+        </NavLink>
       </nav>
 
       <div className="header-right">
         <div className="account-menu" ref={menuRef}>
-          <button className="ticker" onClick={() => setMenuOpen((open) => !open)}>
-            <User size={16} color="white" />
-            <span className="ticker-value">${BALANCE.toFixed(2)}</span>
-          </button>
+          {isAuthenticated ? (
+            <button className="ticker" onClick={handleAccountClick}>
+              <User size={16} color="white" />
+              <span className="ticker-value">${balanceDollars.toFixed(2)}</span>
+            </button>
+          ) : (
+            <button className="nav-button" onClick={handleAccountClick}>
+              Sign In
+            </button>
+          )}
 
-          {menuOpen && (
+          {menuOpen && isAuthenticated && (
             <div className="account-dropdown">
-              <button className="account-dropdown-item" disabled>
-                <UserCircle size={16} />
-                Profile
-              </button>
+              <div className="account-dropdown-identity">
+                <div className="account-dropdown-username">{profile?.username ?? 'Loading...'}</div>
+              </div>
               <button className="account-dropdown-item" disabled>
                 <Settings size={16} />
                 Settings
               </button>
-              <button className="account-dropdown-item" disabled>
-                <HelpCircle size={16} />
-                Help
-              </button>
               <div className="account-dropdown-divider" />
-              <button className="account-dropdown-item" disabled>
+              <button className="account-dropdown-item account-dropdown-logout" onClick={handleLogOut}>
                 <LogOut size={16} />
                 Log Out
               </button>
@@ -71,8 +83,12 @@ export default function Header() {
           )}
         </div>
 
-        <button className="nav-button nav-button-primary">Deposit</button>
+        <NavLink to="/deposit" className="nav-button nav-button-primary">
+          Deposit
+        </NavLink>
       </div>
+
+      {authModalOpen && <AuthModal onClose={() => setAuthModalOpen(false)} />}
     </header>
   );
 }
