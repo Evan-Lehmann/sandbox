@@ -34,7 +34,7 @@ function App() {
         <Route
           path="/"
           element={
-            <div className="page-content">
+            <div className="page-content home-content">
               <PromoBanner />
               <GamesPage />
             </div>
