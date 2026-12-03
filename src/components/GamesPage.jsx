@@ -1,21 +1,15 @@
 import { useNavigate } from 'react-router-dom';
 import GameCard from './GameCard';
-import geoWager from '../assets/geoWager.png';
-import skaterBg from '../assets/surfer.png';
-import golfBg from '../assets/golf.png';
-import flapBg from '../assets/flap.png';
-import shapeBg from '../assets/shape.png';
-import snakeBg from '../assets/snake.png';
 import { TrendingUp, Zap } from 'lucide-react';
 
 const trendingGames = [
-  { title: 'GeoWager', studio: 'Community Mode', icon: Zap, thumbnail: geoWager, live: true },
+  { title: 'GeoWager', studio: 'Community Mode', icon: Zap, live: true },
   { title: 'Checkers', studio: 'Community Mode', icon: Zap, live: true },
-  { title: 'Subway Skater', studio: 'Community Mode', icon: Zap, thumbnail: skaterBg },
-  { title: 'Golf!', studio: 'Community Mode', icon: Zap, thumbnail: golfBg },
-  { title: 'Flappy Pigeon', studio: 'Community Mode', icon: Zap, thumbnail: flapBg },
-  { title: 'Shape Dash', studio: 'Community Mode', icon: Zap, thumbnail: shapeBg },
-  { title: 'Snake', studio: 'Community Mode', icon: Zap, thumbnail: snakeBg },
+  { title: 'Subway Skater', studio: 'Community Mode', icon: Zap },
+  { title: 'Golf!', studio: 'Community Mode', icon: Zap },
+  { title: 'Flappy Pigeon', studio: 'Community Mode', icon: Zap },
+  { title: 'Shape Dash', studio: 'Community Mode', icon: Zap },
+  { title: 'Snake', studio: 'Community Mode', icon: Zap },
 ];
 
 // Every live game now goes straight into its own full-screen shell (see
