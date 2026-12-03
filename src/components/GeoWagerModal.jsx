@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Users, ChevronLeft, ChevronRight, Copy } from 'lucide-react';
 import { playQueueConfirm, initAudio } from '../lib/sound';
 
 const ENTRY_STEPS = [1, 5, 10, 15];
 const DEFAULT_ENTRY_INDEX = 1; // $5
+const FINDING_DELAY_MS = 900; // brief "searching" beat before the transition
 
 export default function GeoWagerModal({ onClose }) {
   const navigate = useNavigate();
@@ -12,12 +13,14 @@ export default function GeoWagerModal({ onClose }) {
   const [isPrivate, setIsPrivate] = useState(false);
   const [privateMode, setPrivateMode] = useState('create'); // 'create' | 'join'
   const [joinCode, setJoinCode] = useState('');
+  const [finding, setFinding] = useState(false);
+  const timeoutRef = useRef(null);
 
-  // warm up the AudioContext the moment the modal opens (right after the
-  // card click that triggered it) so there's zero cold-start lag when
-  // Find Match is actually pressed later
   useEffect(() => {
     initAudio();
+    // clear any pending navigation timeout if the modal unmounts early
+    // (e.g. the user closes it while "finding" is in progress)
+    return () => clearTimeout(timeoutRef.current);
   }, []);
 
   const entryFee = ENTRY_STEPS[entryIndex];
@@ -32,22 +35,36 @@ export default function GeoWagerModal({ onClose }) {
     ? 'Create Private Lobby'
     : 'Join Lobby';
 
+  const findingLabel = !isPrivate
+    ? 'Finding Match...'
+    : privateMode === 'create'
+    ? 'Creating Lobby...'
+    : 'Joining Lobby...';
+
   const handleQueue = () => {
+    if (finding) return;
     playQueueConfirm();
-    navigate('/geowager', {
-      state: {
-        entryFee,
-        lobbyType: isPrivate ? 'private' : 'public',
-        privateMode: isPrivate ? privateMode : null,
-        joinCode: isPrivate && privateMode === 'join' ? joinCode : null,
-      },
-    });
+    setFinding(true);
+
+    // Matchmaking isn't built yet — this delay is purely for feel, so the
+    // "Find Match" click doesn't feel like an instant page swap. Once real
+    // matchmaking exists, this is where the actual queue call would go.
+    timeoutRef.current = setTimeout(() => {
+      navigate('/geowager', {
+        state: {
+          entryFee,
+          lobbyType: isPrivate ? 'private' : 'public',
+          privateMode: isPrivate ? privateMode : null,
+          joinCode: isPrivate && privateMode === 'join' ? joinCode : null,
+        },
+      });
+    }, FINDING_DELAY_MS);
   };
 
   return (
-    <div className="auth-modal-backdrop" onClick={onClose}>
+    <div className="auth-modal-backdrop" onClick={finding ? undefined : onClose}>
       <div className="geowager-modal" onClick={(e) => e.stopPropagation()}>
-        <button className="auth-modal-close" onClick={onClose} aria-label="close">
+        <button className="auth-modal-close" onClick={onClose} aria-label="close" disabled={finding}>
           <X size={18} />
         </button>
 
@@ -62,7 +79,7 @@ export default function GeoWagerModal({ onClose }) {
             <button
               className="fee-stepper-btn"
               onClick={stepDown}
-              disabled={entryIndex === 0}
+              disabled={entryIndex === 0 || finding}
               aria-label="decrease entry fee"
             >
               <ChevronLeft size={18} />
@@ -71,7 +88,7 @@ export default function GeoWagerModal({ onClose }) {
             <button
               className="fee-stepper-btn"
               onClick={stepUp}
-              disabled={entryIndex === ENTRY_STEPS.length - 1}
+              disabled={entryIndex === ENTRY_STEPS.length - 1 || finding}
               aria-label="increase entry fee"
             >
               <ChevronRight size={18} />
@@ -86,18 +103,31 @@ export default function GeoWagerModal({ onClose }) {
               <span className="prize-summary-value">${prizePool}</span>
             </div>
 
-            <button className="geowager-cta geowager-cta-active" onClick={handleQueue}>
-              {ctaLabel}
+            <button
+              className="geowager-cta geowager-cta-active"
+              onClick={handleQueue}
+              disabled={finding}
+            >
+              {finding && <span className="geowager-cta-spinner" />}
+              {finding ? findingLabel : ctaLabel}
             </button>
 
-            <button className="geowager-modal-friends-link" onClick={() => setIsPrivate(true)}>
+            <button
+              className="geowager-modal-friends-link"
+              onClick={() => setIsPrivate(true)}
+              disabled={finding}
+            >
               <Users size={14} />
               Playing with a friend? Set up a private match
             </button>
           </>
         ) : (
           <>
-            <button className="geowager-modal-back-link" onClick={() => setIsPrivate(false)}>
+            <button
+              className="geowager-modal-back-link"
+              onClick={() => setIsPrivate(false)}
+              disabled={finding}
+            >
               <ChevronLeft size={14} />
               Back to public queue
             </button>
@@ -106,12 +136,14 @@ export default function GeoWagerModal({ onClose }) {
               <button
                 className={`private-subtab${privateMode === 'create' ? ' private-subtab-active' : ''}`}
                 onClick={() => setPrivateMode('create')}
+                disabled={finding}
               >
                 Create
               </button>
               <button
                 className={`private-subtab${privateMode === 'join' ? ' private-subtab-active' : ''}`}
                 onClick={() => setPrivateMode('join')}
+                disabled={finding}
               >
                 Join
               </button>
@@ -138,6 +170,7 @@ export default function GeoWagerModal({ onClose }) {
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                   maxLength={9}
+                  disabled={finding}
                 />
               </div>
             )}
@@ -147,8 +180,13 @@ export default function GeoWagerModal({ onClose }) {
               <span className="prize-summary-value">${prizePool}</span>
             </div>
 
-            <button className="geowager-cta geowager-cta-active" onClick={handleQueue}>
-              {ctaLabel}
+            <button
+              className="geowager-cta geowager-cta-active"
+              onClick={handleQueue}
+              disabled={finding}
+            >
+              {finding && <span className="geowager-cta-spinner" />}
+              {finding ? findingLabel : ctaLabel}
             </button>
           </>
         )}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CreditCard, Wallet, Bitcoin, ShieldCheck, MailWarning, LogIn, FlaskConical } from 'lucide-react';
+import { CreditCard, Bitcoin, MailWarning, LogIn } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 
@@ -8,12 +8,11 @@ const quickAmounts = [25, 50, 100, 250, 500];
 const paymentMethods = [
   { id: 'card', label: 'Debit / Credit Card', icon: CreditCard },
   { id: 'crypto', label: 'Crypto', icon: Bitcoin },
-  { id: 'bank', label: 'Bank Transfer', icon: Wallet },
 ];
 
 export default function DepositPage() {
   const { isAuthenticated, user, loading, refreshProfile } = useAuth();
-  const [amount, setAmount] = useState(50);
+  const [amount, setAmount] = useState(10);
   const [method, setMethod] = useState('card');
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
@@ -88,11 +87,6 @@ export default function DepositPage() {
     <main className="deposit-page">
       <div className="page-content">
         <div className="deposit-card">
-          <div className="deposit-test-banner">
-            <FlaskConical size={13} />
-            Test mode — no real payment is processed
-          </div>
-
           <h2>Deposit Funds</h2>
           <p className="deposit-subtitle">Add money to your wagerly.gg balance</p>
 
@@ -146,11 +140,6 @@ export default function DepositPage() {
           <button className="deposit-cta deposit-cta-active" onClick={handleTestDeposit} disabled={submitting}>
             {submitting ? 'Processing...' : `Deposit $${amount || 0}`}
           </button>
-
-          <div className="deposit-trust">
-            <ShieldCheck size={14} />
-            <span>Real payments aren't connected yet — this simulates a deposit</span>
-          </div>
         </div>
       </div>
     </main>

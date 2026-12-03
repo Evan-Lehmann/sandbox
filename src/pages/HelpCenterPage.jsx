@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Mail } from 'lucide-react';
 import StaticPageLayout from '../components/StaticPageLayout';
 
 const faqs = [
@@ -25,9 +25,11 @@ const faqs = [
   },
   {
     q: 'How do I report a suspected cheater?',
-    a: 'A report option will be available on each match once matchmaking is live. For now, contact us directly.',
+    a: 'A report option will be available on each match once matchmaking is live. For now, use the contact form below.',
   },
 ];
+
+const topics = ['Account', 'Deposits & Withdrawals', 'Report a Player', 'Something Else'];
 
 function FaqItem({ q, a }) {
   const [open, setOpen] = useState(false);
@@ -43,6 +45,8 @@ function FaqItem({ q, a }) {
 }
 
 export default function HelpCenterPage() {
+  const [topic, setTopic] = useState(topics[0]);
+
   return (
     <StaticPageLayout title="Help Center" subtitle="Common questions, answered.">
       <div className="faq-list">
@@ -53,7 +57,37 @@ export default function HelpCenterPage() {
 
       <section>
         <h3>Still need help?</h3>
-        <p>Reach out through our Contact page and we'll get back to you.</p>
+        <form className="contact-form" onSubmit={(e) => e.preventDefault()}>
+          <label className="setup-label">Topic</label>
+          <div className="setup-option-row contact-topic-row">
+            {topics.map((t) => (
+              <button
+                type="button"
+                key={t}
+                className={`setup-option${topic === t ? ' setup-option-active' : ''}`}
+                onClick={() => setTopic(t)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+
+          <label className="setup-label">Email</label>
+          <input type="email" className="private-lobby-input auth-modal-input" required />
+
+          <label className="setup-label">Message</label>
+          <textarea className="contact-textarea" rows={5} required />
+
+          <button className="deposit-cta" disabled>
+            Send Message
+          </button>
+          <p className="setup-note">Contact form isn't wired up yet — check back soon.</p>
+        </form>
+
+        <div className="contact-alt">
+          <Mail size={14} />
+          <span>Or email us directly at support@wagerly.gg</span>
+        </div>
       </section>
     </StaticPageLayout>
   );

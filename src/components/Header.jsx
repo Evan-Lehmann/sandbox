@@ -2,11 +2,13 @@ import { useState, useRef, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { User, Settings, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useUI } from '../context/UIContext';
 import AuthModal from './AuthModal';
 import logo from '../assets/logo.png';
 
 export default function Header() {
   const { isAuthenticated, profile, balanceDollars, signOut } = useAuth();
+  const { modalOpen } = useUI();
   const [menuOpen, setMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const menuRef = useRef(null);
@@ -41,7 +43,11 @@ export default function Header() {
       </div>
 
       <nav className="header-center">
-        <NavLink to="/" className={({ isActive }) => `nav-link${isActive ? ' nav-link-active' : ''}`}>
+        <NavLink
+          to="/"
+          end
+          className={({ isActive }) => `nav-link${isActive && !modalOpen ? ' nav-link-active' : ''}`}
+        >
           Play
         </NavLink>
         <NavLink to="/leaderboard" className={({ isActive }) => `nav-link${isActive ? ' nav-link-active' : ''}`}>
@@ -70,6 +76,7 @@ export default function Header() {
               <div className="account-dropdown-identity">
                 <div className="account-dropdown-username">{profile?.username ?? 'Loading...'}</div>
               </div>
+              <div className="account-dropdown-divider" />
               <button className="account-dropdown-item" disabled>
                 <Settings size={16} />
                 Settings

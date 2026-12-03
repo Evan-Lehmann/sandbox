@@ -24,19 +24,6 @@ export default function LeaderboardPage() {
           <h2>Leaderboard</h2>
         </div>
 
-        <div className="podium">
-          {[players[1], players[0], players[2]].map((p) => (
-            <div key={p.rank} className={`podium-card podium-rank-${p.rank}`}>
-              <div className="podium-rank-badge" style={{ color: rankColors[p.rank] }}>
-                #{p.rank}
-              </div>
-              <img src={p.avatar} alt="" className="podium-avatar" />
-              <span className="podium-name">{p.name}</span>
-              <span className="podium-winnings">${p.winnings.toLocaleString()}</span>
-            </div>
-          ))}
-        </div>
-
         <div className="leaderboard-table">
           <div className="leaderboard-row leaderboard-row-head">
             <span>Rank</span>
