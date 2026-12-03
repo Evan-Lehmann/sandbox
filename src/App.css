@@ -92,11 +92,11 @@ a.nav-button {
 /* games page */
 
 .games-page {
-  padding: 24px 0 32px;
+  padding: 24px 12px 32px;
 }
 
 .game-section {
-  width: fit-content;
+  width: 100%;
   margin: 0 auto 44px;
 }
 
@@ -144,13 +144,10 @@ a.nav-button {
   gap: 16px;
 }
 
-/* full-width grid layout, used by Featured Games — cards resize to always
-   fit exactly, no scrolling, no cutoff, no arrows needed */
-
 .trending-grid {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr));
   gap: 16px;
-  justify-content: start;
 }
 
 /* unified game card, portrait thumbnail + live player count */
@@ -458,6 +455,42 @@ a.nav-link {
 .nav-link-active {
   color: var(--text-primary);
   background: var(--surface-2);
+}
+
+@media (max-width: 720px) {
+  .header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    height: auto;
+    padding: 10px 12px;
+  }
+
+  .header-left {
+    min-width: 0;
+  }
+
+  .header-left .logo {
+    max-width: 100%;
+    object-fit: contain;
+    object-position: left;
+  }
+
+  .header-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .header-right {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 8px;
+  }
+
+  .header-right .nav-button {
+    padding-inline: 12px;
+  }
 }
 
 /* leaderboard page */

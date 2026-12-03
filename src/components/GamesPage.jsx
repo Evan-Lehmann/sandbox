@@ -37,10 +37,7 @@ export default function GamesPage() {
           <TrendingUp size={18} color="var(--text-secondary)" />
           <h2>Featured Games</h2>
         </div>
-        <div
-          className="trending-grid"
-          style={{ gridTemplateColumns: `repeat(${trendingGames.length}, 140px)` }}
-        >
+        <div className="trending-grid">
           {trendingGames.map((g) => (
             <GameCard key={g.title} {...g} onSelect={handleSelect} />
           ))}
