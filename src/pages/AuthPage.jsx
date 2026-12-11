@@ -75,8 +75,11 @@ export default function AuthPage({ mode }) {
 
   useEffect(() => {
     headingRef.current?.focus();
-    if (!isSignUp) storeGoogleReturnTo(null);
   }, [isSignUp]);
+
+  useEffect(() => {
+    if (!isSignUp && !loading && user && !user.is_anonymous) storeGoogleReturnTo(null);
+  }, [isSignUp, loading, user]);
 
   useEffect(() => {
     if (!isSignUp || !USERNAME_PATTERN.test(username)) return;
@@ -250,7 +253,7 @@ export default function AuthPage({ mode }) {
           </button>
         </form>
 
-        {!isSignUp && (
+        {
           <>
             <div className="auth-page-divider">or</div>
             <button className="auth-page-button auth-page-google" type="button" onClick={handleGoogle} disabled={loading || !!pending}>
@@ -258,7 +261,7 @@ export default function AuthPage({ mode }) {
               {pending === 'google' ? 'Opening Google…' : 'Continue with Google'}
             </button>
           </>
-        )}
+        }
 
         {error && <p className="auth-page-error auth-page-message" role="alert">{error}</p>}
         {confirmationSent && <p className="auth-page-message" role="status">Check your email to confirm your account.</p>}

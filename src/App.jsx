@@ -14,6 +14,7 @@ import FairnessPage from './pages/FairnessPage';
 import PromotionsPage from './pages/PromotionsPage';
 import GuestHomePage from './pages/GuestHomePage';
 import AuthPage from './pages/AuthPage';
+import CompleteGoogleProfile from './pages/CompleteGoogleProfile';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import RequireGameAccount from './components/RequireGameAccount';
@@ -25,7 +26,7 @@ const OWN_LAYOUT_ROUTES = ['/geowager', '/checkers', SIGN_IN_PATH, SIGN_UP_PATH]
 
 function App() {
   const location = useLocation();
-  const { user, loading } = useAuth();
+  const { user, loading, profileSetup } = useAuth();
   const isHome = Boolean(matchPath('/', location.pathname));
   const hasAccount = Boolean(user && !user.is_anonymous);
   const usesOwnLayout = OWN_LAYOUT_ROUTES.some((path) => matchPath(path, location.pathname));
@@ -41,6 +42,13 @@ function App() {
         <GamesPage />
       </div>
     );
+  }
+
+  if (user && !user.is_anonymous && profileSetup !== 'complete') {
+    if (profileSetup === 'pending') return <CompleteGoogleProfile />;
+    return <main className="game-access-status" role="status">
+      {profileSetup === 'error' ? 'Unable to load your account. Please refresh and try again.' : 'Checking your account…'}
+    </main>;
   }
 
   return (

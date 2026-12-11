@@ -8,6 +8,7 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [profileSetup, setProfileSetup] = useState({ userId: null, status: 'loading' });
 
   const fetchProfile = useCallback(async (userId) => {
     if (!userId) {
@@ -41,6 +42,16 @@ export function AuthProvider({ children }) {
 
     return () => listener.subscription.unsubscribe();
   }, [fetchProfile]);
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId || session.user.is_anonymous) return;
+    let cancelled = false;
+    supabase.rpc('google_profile_pending').then(({ data, error }) => {
+      if (!cancelled) setProfileSetup({ userId, status: error ? 'error' : data ? 'pending' : 'complete' });
+    });
+    return () => { cancelled = true; };
+  }, [session?.user?.id, session?.user?.is_anonymous]);
 
   const signUp = (email, password, username, dateOfBirth) =>
     supabase.auth.signUp({
@@ -80,6 +91,19 @@ export function AuthProvider({ children }) {
     balanceDollars: profile ? profile.balance_cents / 100 : 0,
     isAuthenticated: !!session,
     loading,
+    profileSetup: !session?.user || session.user.is_anonymous
+      ? 'complete'
+      : profileSetup.userId === session.user.id ? profileSetup.status : 'loading',
+    finishGoogleProfile: async (username, dateOfBirth) => {
+      const result = await supabase.rpc('complete_google_profile', {
+        chosen_username: username, birth_date: dateOfBirth,
+      });
+      if (!result.error) {
+        await fetchProfile(session.user.id);
+        setProfileSetup({ userId: session.user.id, status: 'complete' });
+      }
+      return result;
+    },
     signUp,
     signIn,
     signInWithGoogle,
