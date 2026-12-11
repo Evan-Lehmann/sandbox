@@ -3,7 +3,6 @@ import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authDestination, authLink, SIGN_IN_PATH, SIGN_UP_PATH } from '../lib/authRoutes';
 import googleLogo from '../assets/google.svg';
-import Wordmark from '../components/Wordmark';
 import './GuestHomePage.css';
 import './AuthPage.css';
 
@@ -170,7 +169,7 @@ export default function AuthPage({ mode }) {
     <div className="guest-home">
       <header className="guest-home-wrap guest-home-header">
         <Link className="guest-home-wordmark" to="/" aria-label="Wagerly home">
-          <Wordmark />
+          wagerly<span>.gg</span>
         </Link>
       </header>
       <main className="auth-page-content">

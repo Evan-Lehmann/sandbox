@@ -38,8 +38,15 @@
 }
 
 .guest-home-wordmark {
-  display: inline-flex;
-  align-items: center;
+  color: var(--guest-foreground);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -.06em;
+  white-space: nowrap;
+}
+
+.guest-home-wordmark span {
+  color: var(--guest-amber);
 }
 
 .guest-home-sign-in,
