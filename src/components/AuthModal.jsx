@@ -18,9 +18,9 @@ function calculateAge(dobString) {
   return age;
 }
 
-export default function AuthModal({ onClose, title, closeOnSignIn = true }) {
+export default function AuthModal({ onClose, title, closeOnSignIn = true, initialMode = 'signin' }) {
   const { signUp, signIn, isUsernameAvailable } = useAuth();
-  const [mode, setMode] = useState('signin');
+  const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
@@ -36,6 +36,15 @@ export default function AuthModal({ onClose, title, closeOnSignIn = true }) {
   useEffect(() => {
     dialogRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [onClose]);
 
   useEffect(() => {
     if (mode !== 'signup') return;
@@ -126,7 +135,6 @@ export default function AuthModal({ onClose, title, closeOnSignIn = true }) {
         aria-label={title ?? 'Account'}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
       >
         <button className="auth-modal-close" onClick={onClose} aria-label="close">
           <X size={18} />

@@ -12,9 +12,11 @@ import PrivacyPage from './pages/PrivacyPage';
 import ResponsibleGamingPage from './pages/ResponsibleGamingPage';
 import FairnessPage from './pages/FairnessPage';
 import PromotionsPage from './pages/PromotionsPage';
+import GuestHomePage from './pages/GuestHomePage';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import RequireGameAccount from './components/RequireGameAccount';
+import { useAuth } from './context/AuthContext';
 import './App.css';
 
 // routes using the full BetOnline-style game shell — header AND footer
@@ -25,22 +27,31 @@ const FULL_SHELL_ROUTES = ['/geowager', '/checkers'];
 
 function App() {
   const location = useLocation();
-  const showChrome = !FULL_SHELL_ROUTES.some((path) => matchPath(path, location.pathname));
+  const { user, loading } = useAuth();
+  const isHome = Boolean(matchPath('/', location.pathname));
+  const hasAccount = Boolean(user && !user.is_anonymous);
+  const isGame = FULL_SHELL_ROUTES.some((path) => matchPath(path, location.pathname));
+  const showChrome = !isGame && (!isHome || (!loading && hasAccount));
+
+  let home = <GuestHomePage />;
+  if (loading) {
+    home = <main className="game-access-status" role="status">Checking your session…</main>;
+  } else if (hasAccount) {
+    home = (
+      <div className="page-content home-content">
+        <PromoBanner />
+        <GamesPage />
+      </div>
+    );
+  }
 
   return (
     <div className="app">
       <ScrollToTop />
       {showChrome && <Header />}
       <Routes>
-        <Route
-          path="/"
-          element={
-            <div className="page-content home-content">
-              <PromoBanner />
-              <GamesPage />
-            </div>
-          }
-        />
+        <Route path="/" element={home} />
+        <Route path="/games" element={<div className="page-content home-content"><GamesPage /></div>} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route element={<RequireGameAccount />}>
           <Route path="/geowager" element={<GeoWagerPage />} />
