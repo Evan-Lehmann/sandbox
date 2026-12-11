@@ -4,7 +4,7 @@ import { User, Settings, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useUI } from '../context/UIContext';
 import { authLink, SIGN_IN_PATH } from '../lib/authRoutes';
-import logo from '../assets/logo.png';
+import logo from '../assets/wagerly-wordmark.png';
 
 export default function Header() {
   const { isAuthenticated, profile, balanceDollars, signOut } = useAuth();
