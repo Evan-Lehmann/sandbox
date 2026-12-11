@@ -49,23 +49,10 @@
   color: var(--guest-amber);
 }
 
-.guest-home-nav,
-.guest-home-actions {
-  display: flex;
-  align-items: center;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.guest-home-nav {
-  gap: 25px;
-  color: var(--guest-secondary);
-  font-weight: 700;
-}
-
 .guest-home-sign-in,
 .guest-home-sign-up {
   font: inherit;
+  font-size: 13px;
   cursor: pointer;
   border-radius: 7px;
 }
@@ -76,6 +63,7 @@
   border: 1px solid #555b64;
   background: transparent;
   color: var(--guest-foreground);
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -101,6 +89,11 @@
   text-wrap: balance;
 }
 
+.guest-home-copy h1 em {
+  color: var(--guest-amber);
+  font-style: italic;
+}
+
 .guest-home-copy p {
   max-width: 34ch;
   margin: 21px 0 0;
@@ -109,25 +102,21 @@
   line-height: 1.65;
 }
 
-.guest-home-actions {
-  flex-wrap: wrap;
-  gap: 10px 17px;
-  margin-top: 23px;
-}
-
 .guest-home-sign-up {
   min-height: 45px;
+  margin-top: 23px;
   padding-inline: 16px;
   border: 0;
   background: var(--guest-amber);
   color: #23201b;
+  font-weight: 800;
 }
 
 .guest-home-sign-up:hover {
   background: #ffda8c;
 }
 
-.guest-home :is(.guest-home-nav, .guest-home-actions, .guest-home-footer) a:hover {
+.guest-home-footer a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -295,9 +284,8 @@
 
   .guest-home-copy h1 { max-width: 14ch; }
   .guest-home-copy p { margin-top: 12px; }
-  .guest-home-actions { margin-top: 16px; }
+  .guest-home-sign-up { margin-top: 16px; }
   .guest-home-fan { min-height: 240px; }
-  .guest-home-nav { gap: 13px; }
 
   .guest-home-tile {
     --tile-width: clamp(72px, 24cqw, 112px);

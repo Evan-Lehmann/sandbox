@@ -14,24 +14,18 @@ export default function GuestHomePage() {
         <Link className="guest-home-wordmark" to="/">
           wagerly<span>.gg</span>
         </Link>
-        <nav className="guest-home-nav" aria-label="Main navigation">
-          <Link to="/games">Games</Link>
-          <button className="guest-home-sign-in" type="button" onClick={() => setAuthMode('signin')}>
-            Sign in
-          </button>
-        </nav>
+        <button className="guest-home-sign-in" type="button" onClick={() => setAuthMode('signin')}>
+          Sign in
+        </button>
       </header>
 
       <main className="guest-home-wrap guest-home-hero">
         <div className="guest-home-copy">
-          <h1>Bring your game.</h1>
-          <p>Head-to-head browser games. Pick a game and challenge a friend.</p>
-          <div className="guest-home-actions">
-            <button className="guest-home-sign-up" type="button" onClick={() => setAuthMode('signup')}>
-              Create account
-            </button>
-            <Link to="/games">Browse games</Link>
-          </div>
+          <h1>What will <em>you</em> wager?</h1>
+          <p>Head-to-head games for real money.</p>
+          <button className="guest-home-sign-up" type="button" onClick={() => setAuthMode('signup')}>
+            Create account
+          </button>
         </div>
 
         <figure className="guest-home-fan" role="img" aria-label="Five fanned cards with colorful arcade objects">
