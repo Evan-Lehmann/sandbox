@@ -14,10 +14,19 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare candidate text;
 begin
   if new.raw_app_meta_data ->> 'provider' = 'google' then
-    insert into public.profiles (id, username, date_of_birth)
-    values (new.id, 'pending_' || new.id::text, null);
+    loop
+      candidate := 'g_' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 13);
+      begin
+        insert into public.profiles (id, username, date_of_birth)
+        values (new.id, candidate, null);
+        exit;
+      exception when unique_violation then
+        if exists (select 1 from public.profiles where id = new.id) then raise; end if;
+      end;
+    end loop;
     insert into public.pending_google_profiles (user_id) values (new.id);
   else
     insert into public.profiles (id, username, date_of_birth)
