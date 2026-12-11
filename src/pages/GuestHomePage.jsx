@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import AuthModal from '../components/AuthModal';
+import { SIGN_IN_PATH, SIGN_UP_PATH } from '../lib/authRoutes';
 import './GuestHomePage.css';
 
 const fanTiles = ['d-pad', 'track', 'joystick', 'blocks', 'target'];
@@ -49,26 +49,24 @@ function GuestCardCarousel() {
 }
 
 export default function GuestHomePage() {
-  const [authMode, setAuthMode] = useState(null);
-
   return (
     <div className="guest-home">
       <header className="guest-home-wrap guest-home-header">
         <Link className="guest-home-wordmark" to="/">
           wagerly<span>.gg</span>
         </Link>
-        <button className="guest-home-sign-in" type="button" onClick={() => setAuthMode('signin')}>
+        <Link className="guest-home-sign-in" to={SIGN_IN_PATH}>
           Sign in
-        </button>
+        </Link>
       </header>
 
       <main className="guest-home-wrap guest-home-hero">
         <div className="guest-home-copy">
           <h1>What will <em>you</em> wager?</h1>
           <p>Head-to-head games for real money.</p>
-          <button className="guest-home-sign-up" type="button" onClick={() => setAuthMode('signup')}>
+          <Link className="guest-home-sign-up" to={SIGN_UP_PATH}>
             Create account
-          </button>
+          </Link>
         </div>
 
         <GuestCardCarousel />
@@ -79,7 +77,6 @@ export default function GuestHomePage() {
         <Link to="/help">Help &amp; support</Link>
       </footer>
 
-      {authMode && <AuthModal initialMode={authMode} onClose={() => setAuthMode(null)} />}
     </div>
   );
 }

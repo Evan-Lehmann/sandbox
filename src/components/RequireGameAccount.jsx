@@ -1,10 +1,10 @@
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import AuthModal from './AuthModal';
+import { authLink, SIGN_IN_PATH } from '../lib/authRoutes';
 
 export default function RequireGameAccount() {
   const { user, loading } = useAuth();
-  const navigate = useNavigate();
+  const { pathname, search, hash } = useLocation();
 
   if (loading) {
     return <main className="game-access-status" role="status">Checking your session…</main>;
@@ -14,11 +14,5 @@ export default function RequireGameAccount() {
     return <Outlet />;
   }
 
-  return (
-    <AuthModal
-      title="Sign in to play"
-      closeOnSignIn={false}
-      onClose={() => navigate('/', { replace: true })}
-    />
-  );
+  return <Navigate to={authLink(SIGN_IN_PATH, pathname + search + hash)} replace />;
 }

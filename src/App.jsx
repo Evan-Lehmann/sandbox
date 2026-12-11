@@ -13,25 +13,23 @@ import ResponsibleGamingPage from './pages/ResponsibleGamingPage';
 import FairnessPage from './pages/FairnessPage';
 import PromotionsPage from './pages/PromotionsPage';
 import GuestHomePage from './pages/GuestHomePage';
+import AuthPage from './pages/AuthPage';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import RequireGameAccount from './components/RequireGameAccount';
 import { useAuth } from './context/AuthContext';
+import { SIGN_IN_PATH, SIGN_UP_PATH } from './lib/authRoutes';
 import './App.css';
 
-// routes using the full BetOnline-style game shell — header AND footer
-// both hide, replaced entirely by the game's own minimal in-match bar
-// (see GameShell.jsx). Single list since a route is always fully "in
-// the shell" or not — no case where header/footer hide independently.
-const FULL_SHELL_ROUTES = ['/geowager', '/checkers'];
+const OWN_LAYOUT_ROUTES = ['/geowager', '/checkers', SIGN_IN_PATH, SIGN_UP_PATH];
 
 function App() {
   const location = useLocation();
   const { user, loading } = useAuth();
   const isHome = Boolean(matchPath('/', location.pathname));
   const hasAccount = Boolean(user && !user.is_anonymous);
-  const isGame = FULL_SHELL_ROUTES.some((path) => matchPath(path, location.pathname));
-  const showChrome = !isGame && (!isHome || (!loading && hasAccount));
+  const usesOwnLayout = OWN_LAYOUT_ROUTES.some((path) => matchPath(path, location.pathname));
+  const showChrome = !usesOwnLayout && (!isHome || (!loading && hasAccount));
 
   let home = <GuestHomePage />;
   if (loading) {
@@ -51,6 +49,8 @@ function App() {
       {showChrome && <Header />}
       <Routes>
         <Route path="/" element={home} />
+        <Route path={SIGN_IN_PATH} element={<AuthPage key="signin" mode="signin" />} />
+        <Route path={SIGN_UP_PATH} element={<AuthPage key="signup" mode="signup" />} />
         <Route path="/games" element={<div className="page-content home-content"><GamesPage /></div>} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route element={<RequireGameAccount />}>

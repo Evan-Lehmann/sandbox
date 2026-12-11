@@ -1,0 +1,139 @@
+.auth-page-content {
+  width: min(100% - 48px, 360px);
+  margin-inline: auto;
+  padding-block: clamp(40px, 7vh, 78px) 48px;
+}
+
+.auth-page-content h1 {
+  margin: 0 0 27px;
+  font: 800 clamp(32px, 7vw, 38px)/1.13 "Manrope", var(--font-body);
+  letter-spacing: -.05em;
+}
+
+.auth-page-content h1:focus {
+  outline: none;
+}
+
+.auth-page-form,
+.auth-page-field {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-page-field {
+  gap: 6px;
+  min-width: 0;
+}
+
+.auth-page-field label {
+  font-weight: 700;
+}
+
+.auth-page-field input {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid #50555e;
+  border-radius: 7px;
+  background: #1b1e22;
+  color: var(--guest-foreground);
+  color-scheme: dark;
+  font: 500 16px/1.3 "Manrope", var(--font-body);
+}
+
+.auth-page-field input:focus-visible {
+  border-color: var(--guest-amber);
+  outline: 1px solid var(--guest-amber);
+}
+
+.auth-page-hint,
+.auth-page-error {
+  margin: 0;
+  color: var(--guest-secondary);
+  font-size: 12px;
+}
+
+.auth-page-error {
+  color: #ffadab;
+}
+
+.auth-page-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font: 800 14px/1.4 "Manrope", var(--font-body);
+  cursor: pointer;
+}
+
+.auth-page-button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.auth-page-submit {
+  margin-top: 4px;
+  background: var(--guest-amber);
+  color: #23201b;
+}
+
+.auth-page-submit:hover:enabled {
+  background: #ffda8c;
+}
+
+.auth-page-google {
+  background: #fff;
+  color: #222326;
+  font-weight: 700;
+}
+
+.auth-page-google:hover:enabled {
+  background: #eef1f5;
+}
+
+.auth-page-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 13px;
+  color: var(--guest-secondary);
+  font-size: 12px;
+}
+
+.auth-page-divider::before,
+.auth-page-divider::after {
+  flex: 1;
+  border-top: 1px solid var(--guest-line);
+  content: "";
+}
+
+.auth-page-message {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--guest-line);
+  border-radius: 7px;
+  background: #1b1e22;
+  font-size: 13px;
+}
+
+.auth-page-switch {
+  margin: 22px 0 0;
+  text-align: center;
+  color: var(--guest-secondary);
+}
+
+.auth-page-switch a {
+  color: var(--guest-amber);
+  font-weight: 800;
+}
+
+.auth-page-switch a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

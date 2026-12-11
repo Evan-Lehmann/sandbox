@@ -50,7 +50,10 @@
 }
 
 .guest-home-sign-in,
-.guest-home-sign-up {
+.guest-home a.guest-home-sign-up {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -102,7 +105,7 @@
   line-height: 1.65;
 }
 
-.guest-home-sign-up {
+.guest-home a.guest-home-sign-up {
   min-height: 45px;
   margin-top: 23px;
   padding-inline: 16px;
@@ -112,7 +115,7 @@
   font-weight: 800;
 }
 
-.guest-home-sign-up:hover {
+.guest-home a.guest-home-sign-up:hover {
   background: #ffda8c;
 }
 
@@ -323,7 +326,7 @@
 
   .guest-home-copy h1 { max-width: 14ch; }
   .guest-home-copy p { margin-top: 12px; }
-  .guest-home-sign-up { margin-top: 16px; }
+  .guest-home a.guest-home-sign-up { margin-top: 16px; }
   .guest-home-fan { min-height: 240px; }
 
   .guest-home-tile {

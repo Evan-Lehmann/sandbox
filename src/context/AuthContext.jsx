@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { SIGN_IN_PATH } from '../lib/authRoutes';
 
 const AuthContext = createContext(undefined);
 
@@ -51,18 +52,24 @@ export function AuthProvider({ children }) {
   const signIn = (email, password) =>
     supabase.auth.signInWithPassword({ email, password });
 
+  const signInWithGoogle = () =>
+    supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: new URL(SIGN_IN_PATH, window.location.origin).href },
+    });
+
   const signOut = () => supabase.auth.signOut();
 
-  const isUsernameAvailable = async (username) => {
+  const isUsernameAvailable = useCallback(async (username) => {
     const { data, error } = await supabase
       .from('profiles')
       .select('id')
-      .ilike('username', username)
+      .ilike('username', username.replaceAll('_', '\\_'))
       .maybeSingle();
 
     if (error) return null;
     return !data;
-  };
+  }, []);
 
   const refreshProfile = () => fetchProfile(session?.user?.id);
 
@@ -75,6 +82,7 @@ export function AuthProvider({ children }) {
     loading,
     signUp,
     signIn,
+    signInWithGoogle,
     signOut,
     isUsernameAvailable,
     refreshProfile,
