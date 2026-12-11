@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { matchPath, Routes, Route, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import PromoBanner from './components/PromoBanner';
 import GamesPage from './components/GamesPage';
@@ -14,6 +14,7 @@ import FairnessPage from './pages/FairnessPage';
 import PromotionsPage from './pages/PromotionsPage';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
+import RequireGameAccount from './components/RequireGameAccount';
 import './App.css';
 
 // routes using the full BetOnline-style game shell — header AND footer
@@ -24,7 +25,7 @@ const FULL_SHELL_ROUTES = ['/geowager', '/checkers'];
 
 function App() {
   const location = useLocation();
-  const showChrome = !FULL_SHELL_ROUTES.includes(location.pathname);
+  const showChrome = !FULL_SHELL_ROUTES.some((path) => matchPath(path, location.pathname));
 
   return (
     <div className="app">
@@ -41,8 +42,10 @@ function App() {
           }
         />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
-        <Route path="/geowager" element={<GeoWagerPage />} />
-        <Route path="/checkers" element={<CheckersPage />} />
+        <Route element={<RequireGameAccount />}>
+          <Route path="/geowager" element={<GeoWagerPage />} />
+          <Route path="/checkers" element={<CheckersPage />} />
+        </Route>
         <Route path="/deposit" element={<DepositPage />} />
         <Route path="/help" element={<HelpCenterPage />} />
         <Route path="/terms" element={<TermsPage />} />

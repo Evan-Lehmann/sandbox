@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useId, useRef } from 'react';
 import { X, Check, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -18,7 +18,7 @@ function calculateAge(dobString) {
   return age;
 }
 
-export default function AuthModal({ onClose }) {
+export default function AuthModal({ onClose, title, closeOnSignIn = true }) {
   const { signUp, signIn, isUsernameAvailable } = useAuth();
   const [mode, setMode] = useState('signin');
   const [email, setEmail] = useState('');
@@ -29,7 +29,13 @@ export default function AuthModal({ onClose }) {
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const fieldId = useId();
+  const dialogRef = useRef(null);
   const debounceRef = useRef(null);
+
+  useEffect(() => {
+    dialogRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     if (mode !== 'signup') return;
@@ -98,7 +104,7 @@ export default function AuthModal({ onClose }) {
 
     if (mode === 'signup') {
       setStatus('Check your email to confirm your account before signing in.');
-    } else {
+    } else if (closeOnSignIn) {
       onClose();
     }
   };
@@ -112,10 +118,21 @@ export default function AuthModal({ onClose }) {
 
   return (
     <div className="auth-modal-backdrop" onClick={onClose}>
-      <div className="auth-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="auth-modal"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title ?? 'Account'}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
+      >
         <button className="auth-modal-close" onClick={onClose} aria-label="close">
           <X size={18} />
         </button>
+
+        {title && <h2 className="auth-modal-title">{title}</h2>}
 
         <div className="auth-modal-tabs">
           <button
@@ -135,9 +152,10 @@ export default function AuthModal({ onClose }) {
         <form className="auth-modal-form" onSubmit={handleSubmit}>
           {mode === 'signup' && (
             <>
-              <label className="setup-label">Username</label>
+              <label className="setup-label" htmlFor={`${fieldId}-username`}>Username</label>
               <div className="username-input-wrap">
                 <input
+                  id={`${fieldId}-username`}
                   type="text"
                   className="private-lobby-input auth-modal-input"
                   value={username}
@@ -158,8 +176,9 @@ export default function AuthModal({ onClose }) {
                 </p>
               )}
 
-              <label className="setup-label">Date of Birth</label>
+              <label className="setup-label" htmlFor={`${fieldId}-date-of-birth`}>Date of Birth</label>
               <input
+                id={`${fieldId}-date-of-birth`}
                 type="date"
                 className="private-lobby-input auth-modal-input"
                 value={dateOfBirth}
@@ -173,8 +192,9 @@ export default function AuthModal({ onClose }) {
             </>
           )}
 
-          <label className="setup-label">Email</label>
+          <label className="setup-label" htmlFor={`${fieldId}-email`}>Email</label>
           <input
+            id={`${fieldId}-email`}
             type="email"
             className="private-lobby-input auth-modal-input"
             value={email}
@@ -182,8 +202,9 @@ export default function AuthModal({ onClose }) {
             required
           />
 
-          <label className="setup-label">Password</label>
+          <label className="setup-label" htmlFor={`${fieldId}-password`}>Password</label>
           <input
+            id={`${fieldId}-password`}
             type="password"
             className="private-lobby-input auth-modal-input"
             value={password}
