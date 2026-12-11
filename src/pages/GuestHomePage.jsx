@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SIGN_IN_PATH, SIGN_UP_PATH } from '../lib/authRoutes';
-import wordmark from '../assets/wagerly-wordmark.png';
+import Wordmark from '../components/Wordmark';
 import './GuestHomePage.css';
 
 const fanTiles = ['d-pad', 'track', 'joystick', 'blocks', 'target'];
@@ -54,7 +54,7 @@ export default function GuestHomePage() {
     <div className="guest-home">
       <header className="guest-home-wrap guest-home-header">
         <Link className="guest-home-wordmark" to="/">
-          <img src={wordmark} alt="Wagerly.gg" />
+          <Wordmark />
         </Link>
         <Link className="guest-home-sign-in" to={SIGN_IN_PATH}>
           Sign in

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import wordmark from '../assets/wagerly-wordmark.png';
+import Wordmark from '../components/Wordmark';
 import './GuestHomePage.css';
 import './AuthPage.css';
 
@@ -30,7 +30,7 @@ export default function CompleteGoogleProfile() {
   return (
     <div className="guest-home">
       <header className="guest-home-wrap guest-home-header">
-        <span className="guest-home-wordmark"><img src={wordmark} alt="Wagerly.gg" /></span>
+        <span className="guest-home-wordmark"><Wordmark /></span>
       </header>
       <main className="auth-page-content">
         <h1>Complete your account</h1>

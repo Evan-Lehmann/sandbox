@@ -4,7 +4,7 @@ import { User, Settings, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useUI } from '../context/UIContext';
 import { authLink, SIGN_IN_PATH } from '../lib/authRoutes';
-import logo from '../assets/wagerly-wordmark.png';
+import Wordmark from './Wordmark';
 
 export default function Header() {
   const { isAuthenticated, profile, balanceDollars, signOut } = useAuth();
@@ -31,7 +31,7 @@ export default function Header() {
   return (
     <header className="header">
       <div className="header-left">
-        <img src={logo} alt="wagerly.gg" className="logo" draggable="false" />
+        <Wordmark compact />
       </div>
 
       <nav className="header-center">

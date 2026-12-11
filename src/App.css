@@ -14,19 +14,6 @@
 
 /* header */
 
-.logo {
-  width: 110px;
-  height: auto;
-  display: block;
-  mix-blend-mode: screen;
-  filter: contrast(1.5);
-  user-select: none;
-  -webkit-user-drag: none;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-}
-
 .ticker {
   display: flex;
   align-items: center;

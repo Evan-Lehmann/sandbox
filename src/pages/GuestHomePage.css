@@ -42,14 +42,6 @@
   align-items: center;
 }
 
-.guest-home-wordmark img {
-  display: block;
-  width: 136px;
-  height: auto;
-  mix-blend-mode: screen;
-  filter: contrast(1.5);
-}
-
 .guest-home-sign-in,
 .guest-home a.guest-home-sign-up {
   display: inline-flex;
