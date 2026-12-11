@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { matchPath, Routes, Route, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import PromoBanner from './components/PromoBanner';
 import GamesPage from './components/GamesPage';
@@ -12,37 +12,59 @@ import PrivacyPage from './pages/PrivacyPage';
 import ResponsibleGamingPage from './pages/ResponsibleGamingPage';
 import FairnessPage from './pages/FairnessPage';
 import PromotionsPage from './pages/PromotionsPage';
+import GuestHomePage from './pages/GuestHomePage';
+import AuthPage from './pages/AuthPage';
+import CompleteGoogleProfile from './pages/CompleteGoogleProfile';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
+import RequireGameAccount from './components/RequireGameAccount';
+import { useAuth } from './context/AuthContext';
+import { SIGN_IN_PATH, SIGN_UP_PATH } from './lib/authRoutes';
 import './App.css';
 
-// routes using the full BetOnline-style game shell — header AND footer
-// both hide, replaced entirely by the game's own minimal in-match bar
-// (see GameShell.jsx). Single list since a route is always fully "in
-// the shell" or not — no case where header/footer hide independently.
-const FULL_SHELL_ROUTES = ['/geowager', '/checkers'];
+const OWN_LAYOUT_ROUTES = ['/geowager', '/checkers', SIGN_IN_PATH, SIGN_UP_PATH];
 
 function App() {
   const location = useLocation();
-  const showChrome = !FULL_SHELL_ROUTES.includes(location.pathname);
+  const { user, loading, profileSetup } = useAuth();
+  const isHome = Boolean(matchPath('/', location.pathname));
+  const hasAccount = Boolean(user && !user.is_anonymous);
+  const usesOwnLayout = OWN_LAYOUT_ROUTES.some((path) => matchPath(path, location.pathname));
+  const showChrome = !usesOwnLayout && (!isHome || (!loading && hasAccount));
+
+  let home = <GuestHomePage />;
+  if (loading) {
+    home = <main className="game-access-status" role="status">Checking your session…</main>;
+  } else if (hasAccount) {
+    home = (
+      <div className="page-content home-content">
+        <PromoBanner />
+        <GamesPage />
+      </div>
+    );
+  }
+
+  if (user && !user.is_anonymous && profileSetup !== 'complete') {
+    if (profileSetup === 'pending') return <CompleteGoogleProfile />;
+    return <main className="game-access-status" role="status">
+      {profileSetup === 'error' ? 'Unable to load your account. Please refresh and try again.' : 'Checking your account…'}
+    </main>;
+  }
 
   return (
     <div className="app">
       <ScrollToTop />
       {showChrome && <Header />}
       <Routes>
-        <Route
-          path="/"
-          element={
-            <div className="page-content">
-              <PromoBanner />
-              <GamesPage />
-            </div>
-          }
-        />
+        <Route path="/" element={home} />
+        <Route path={SIGN_IN_PATH} element={<AuthPage key="signin" mode="signin" />} />
+        <Route path={SIGN_UP_PATH} element={<AuthPage key="signup" mode="signup" />} />
+        <Route path="/games" element={<div className="page-content home-content"><GamesPage /></div>} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
-        <Route path="/geowager" element={<GeoWagerPage />} />
-        <Route path="/checkers" element={<CheckersPage />} />
+        <Route element={<RequireGameAccount />}>
+          <Route path="/geowager" element={<GeoWagerPage />} />
+          <Route path="/checkers" element={<CheckersPage />} />
+        </Route>
         <Route path="/deposit" element={<DepositPage />} />
         <Route path="/help" element={<HelpCenterPage />} />
         <Route path="/terms" element={<TermsPage />} />

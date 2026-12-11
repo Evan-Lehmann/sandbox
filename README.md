@@ -14,3 +14,11 @@ The React Compiler is not enabled on this template because of its impact on dev 
 ## Expanding the ESLint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+
+## Google sign-up
+
+Apply the Supabase migrations before enabling Google. New Google users complete their username and date of birth after authentication. The migration creates a case-insensitive username index, so resolve any existing duplicate usernames before applying it. If the hosted project already has a Before User Created hook, preserve its other checks while removing the Google registration restriction.
+
+Enable Google under **Authentication → Sign In / Providers** using a Google OAuth client ID and secret. Configure the callback shown by Supabase in Google Cloud. Add the app's full `/sign-in` URL under **Authentication → URL Configuration → Redirect URLs**. Serve the app at `/sign-in` and `/sign-up`.
+
+[Supabase Google provider setup](https://supabase.com/docs/guides/auth/social-login/auth-google)

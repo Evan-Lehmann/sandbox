@@ -1,16 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { User, Settings, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useUI } from '../context/UIContext';
-import AuthModal from './AuthModal';
+import { authLink, SIGN_IN_PATH } from '../lib/authRoutes';
 import logo from '../assets/logo.png';
 
 export default function Header() {
   const { isAuthenticated, profile, balanceDollars, signOut } = useAuth();
   const { modalOpen } = useUI();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const { pathname, search, hash } = useLocation();
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -22,14 +22,6 @@ export default function Header() {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  const handleAccountClick = () => {
-    if (isAuthenticated) {
-      setMenuOpen((open) => !open);
-    } else {
-      setAuthModalOpen(true);
-    }
-  };
 
   const handleLogOut = async () => {
     await signOut();
@@ -61,14 +53,14 @@ export default function Header() {
       <div className="header-right">
         <div className="account-menu" ref={menuRef}>
           {isAuthenticated ? (
-            <button className="ticker" onClick={handleAccountClick}>
+            <button className="ticker" onClick={() => setMenuOpen((open) => !open)}>
               <User size={16} color="white" />
               <span className="ticker-value">${balanceDollars.toFixed(2)}</span>
             </button>
           ) : (
-            <button className="nav-button" onClick={handleAccountClick}>
+            <Link className="nav-button" to={authLink(SIGN_IN_PATH, pathname + search + hash)}>
               Sign In
-            </button>
+            </Link>
           )}
 
           {menuOpen && isAuthenticated && (
@@ -95,7 +87,6 @@ export default function Header() {
         </NavLink>
       </div>
 
-      {authModalOpen && <AuthModal onClose={() => setAuthModalOpen(false)} />}
     </header>
   );
 }
