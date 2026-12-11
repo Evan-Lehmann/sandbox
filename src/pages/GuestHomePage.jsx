@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import AuthModal from '../components/AuthModal';
 import './GuestHomePage.css';
@@ -7,11 +6,10 @@ import './GuestHomePage.css';
 const fanTiles = ['d-pad', 'track', 'joystick', 'blocks', 'target'];
 const fanLoop = [...fanTiles, ...fanTiles];
 const motionPreference = '(prefers-reduced-motion: reduce)';
-const rotationInterval = 4200;
+const rotationInterval = 2400;
 
 function GuestCardCarousel() {
   const [activeIndex, setActiveIndex] = useState(Math.floor(fanTiles.length / 2));
-  const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia(motionPreference).matches);
 
   useEffect(() => {
@@ -22,15 +20,13 @@ function GuestCardCarousel() {
   }, []);
 
   useEffect(() => {
-    if (paused || reducedMotion) return;
+    if (reducedMotion) return;
 
     const timer = window.setInterval(() => {
       setActiveIndex((index) => (index + 1) % fanLoop.length);
     }, rotationInterval);
     return () => window.clearInterval(timer);
-  }, [paused, reducedMotion]);
-
-  const controlLabel = paused ? 'Play card animation' : 'Pause card animation';
+  }, [reducedMotion]);
 
   return (
     <figure className="guest-home-fan" aria-label="Carousel of illustrated arcade cards">
@@ -48,17 +44,6 @@ function GuestCardCarousel() {
           );
         })}
       </div>
-      {!reducedMotion && (
-        <button
-          className="guest-home-motion-control"
-          type="button"
-          aria-label={controlLabel}
-          title={controlLabel}
-          onClick={() => setPaused((value) => !value)}
-        >
-          {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
-        </button>
-      )}
     </figure>
   );
 }

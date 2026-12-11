@@ -172,7 +172,7 @@
   opacity: var(--tile-opacity);
   transform: var(--rest-transform);
   animation: guest-home-fan-open 900ms cubic-bezier(.2, .74, .24, 1);
-  transition: transform 720ms cubic-bezier(.22, .7, .22, 1), opacity 570ms ease;
+  transition: transform 520ms cubic-bezier(.22, .7, .22, 1), opacity 410ms ease;
 }
 
 .guest-home-tile::before {
@@ -278,28 +278,6 @@
   --tile-art: 50% 100%;
   --tile-edge: #427e64;
   --tile-bg: #192c20;
-}
-
-.guest-home-motion-control {
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  z-index: 1;
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  padding: 0;
-  transform: translateX(-50%);
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--guest-muted);
-  cursor: pointer;
-}
-
-.guest-home-motion-control:hover {
-  color: var(--guest-foreground);
 }
 
 @keyframes guest-home-fan-open {
