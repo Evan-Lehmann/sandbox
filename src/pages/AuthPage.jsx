@@ -8,6 +8,12 @@ import './AuthPage.css';
 
 const GOOGLE_RETURN_KEY = 'wagerly.googleReturnTo';
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,15}$/;
+const FIELD_HINTS = {
+  email: 'Enter a valid email address.',
+  password: 'Use at least 8 characters.',
+  username: 'Use 3–15 letters, numbers or underscores.',
+  birthDate: 'Enter a valid date of birth.',
+};
 
 function readGoogleReturnTo() {
   try {
@@ -35,6 +41,12 @@ function isOldEnough(date) {
   return yearDifference > 18 || (yearDifference === 18 && birthdayPassed);
 }
 
+function FieldHint({ id, hint, error }) {
+  if (error) return <p id={id} className="auth-page-error" role="alert">{error}</p>;
+  if (hint) return <p id={id} className="auth-page-hint">{hint}</p>;
+  return null;
+}
+
 export default function AuthPage({ mode }) {
   const { user, loading, signUp, signIn, signInWithGoogle, isUsernameAvailable } = useAuth();
   const [params] = useSearchParams();
@@ -46,6 +58,7 @@ export default function AuthPage({ mode }) {
   const returnTo = authDestination(params.get('returnTo') ?? googleReturnTo);
   const [username, setUsername] = useState('');
   const [usernameCheck, setUsernameCheck] = useState(null);
+  const [fieldError, setFieldError] = useState(null);
   const [pending, setPending] = useState(null);
   const [error, setError] = useState(() => {
     const callbackError = params.has('error') || new URLSearchParams(hash.slice(1)).has('error');
@@ -55,6 +68,10 @@ export default function AuthPage({ mode }) {
   });
   const [confirmationSent, setConfirmationSent] = useState(false);
   const usernameTaken = usernameCheck?.username === username && usernameCheck.available === false;
+  const emailError = fieldError?.name === 'email' ? fieldError.message : null;
+  const passwordError = fieldError?.name === 'password' ? fieldError.message : null;
+  const usernameError = fieldError?.name === 'username' ? fieldError.message : null;
+  const birthDateError = fieldError?.name === 'birthDate' ? fieldError.message : null;
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -80,18 +97,33 @@ export default function AuthPage({ mode }) {
     event.preventDefault();
     setError('');
     setConfirmationSent(false);
+    setFieldError(null);
 
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    function showFieldError(input, message) {
+      setFieldError({ name: input.name, message });
+      input.focus();
+    }
+
+    const invalidInput = Array.from(formElement.elements).find((input) => input.willValidate && !input.validity.valid);
+    if (invalidInput) {
+      const { valueMissing, badInput } = invalidInput.validity;
+      const message = valueMissing && !badInput ? 'Required.' : FIELD_HINTS[invalidInput.name];
+      showFieldError(invalidInput, message);
+      return;
+    }
+
+    const form = new FormData(formElement);
     const email = form.get('email').trim();
     const password = form.get('password');
     const birthDate = form.get('birthDate');
 
     if (isSignUp && usernameTaken) {
-      setError('That username is taken. Choose another one.');
+      showFieldError(formElement.elements.username, 'Username already taken.');
       return;
     }
     if (isSignUp && !isOldEnough(birthDate)) {
-      setError('You must be 18 or older to create an account.');
+      showFieldError(formElement.elements.birthDate, 'You must be 18 or older.');
       return;
     }
 
@@ -139,10 +171,26 @@ export default function AuthPage({ mode }) {
       </header>
       <main className="auth-page-content">
         <h1 ref={headingRef} tabIndex={-1}>{title}</h1>
-        <form className="auth-page-form" onSubmit={handleSubmit}>
+        <form
+          className="auth-page-form"
+          onSubmit={handleSubmit}
+          onChange={(event) => {
+            if (event.target.name === fieldError?.name) setFieldError(null);
+          }}
+          noValidate
+        >
           <div className="auth-page-field">
             <label htmlFor="auth-email">Email</label>
-            <input id="auth-email" name="email" type="email" autoComplete="email" required />
+            <input
+              id="auth-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              aria-describedby={emailError ? 'auth-email-hint' : undefined}
+              aria-invalid={!!emailError || undefined}
+              required
+            />
+            <FieldHint id="auth-email-hint" error={emailError} />
           </div>
           <div className="auth-page-field">
             <label htmlFor="auth-password">Password</label>
@@ -152,10 +200,11 @@ export default function AuthPage({ mode }) {
               type="password"
               autoComplete={isSignUp ? 'new-password' : 'current-password'}
               minLength={isSignUp ? 8 : undefined}
-              aria-describedby={isSignUp ? 'auth-password-hint' : undefined}
+              aria-describedby={isSignUp || passwordError ? 'auth-password-hint' : undefined}
+              aria-invalid={!!passwordError || undefined}
               required
             />
-            {isSignUp && <p id="auth-password-hint" className="auth-page-hint">At least 8 characters.</p>}
+            <FieldHint id="auth-password-hint" hint={isSignUp && '8 characters minimum.'} error={passwordError} />
           </div>
           {isSignUp && (
             <>
@@ -168,16 +217,18 @@ export default function AuthPage({ mode }) {
                   autoCapitalize="none"
                   spellCheck={false}
                   aria-describedby="auth-username-hint"
-                  aria-invalid={usernameTaken || undefined}
+                  aria-invalid={!!usernameError || usernameTaken || undefined}
                   value={username}
                   onChange={(event) => setUsername(event.target.value.replace(/\s/g, ''))}
                   pattern="[A-Za-z0-9_]{3,15}"
                   maxLength={15}
                   required
                 />
-                <p id="auth-username-hint" className={usernameTaken ? 'auth-page-error' : 'auth-page-hint'} aria-live="polite">
-                  {usernameTaken ? 'Username already taken.' : '3–15 letters, numbers or underscores.'}
-                </p>
+                <FieldHint
+                  id="auth-username-hint"
+                  hint="3–15 letters, numbers or underscores."
+                  error={usernameError || (usernameTaken && 'Username already taken.')}
+                />
               </div>
               <div className="auth-page-field">
                 <label htmlFor="auth-birth-date">Date of birth</label>
@@ -187,9 +238,10 @@ export default function AuthPage({ mode }) {
                   type="date"
                   autoComplete="bday"
                   aria-describedby="auth-birth-date-hint"
+                  aria-invalid={!!birthDateError || undefined}
                   required
                 />
-                <p id="auth-birth-date-hint" className="auth-page-hint">You must be 18 or older.</p>
+                <FieldHint id="auth-birth-date-hint" hint="You must be 18 or older." error={birthDateError} />
               </div>
             </>
           )}
