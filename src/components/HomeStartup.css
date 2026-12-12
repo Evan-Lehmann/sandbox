@@ -1,0 +1,75 @@
+.home-startup-base,
+.home-startup {
+  background: #15171a;
+}
+
+.home-startup-base {
+  flex: 1;
+}
+
+.home-startup-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.home-startup {
+  --guest-foreground: #f4f5f6;
+  --guest-amber: #ffca5c;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse 27rem 17rem at center, #1c1e22, #15171a 84%);
+  pointer-events: none;
+}
+
+.home-startup .home-startup-wordmark {
+  font: 800 clamp(38px, 7vw, 54px)/1.16 "Manrope", var(--font-body);
+  letter-spacing: -.06em;
+  animation: home-startup-settle 280ms cubic-bezier(.2, .8, .25, 1) both;
+}
+
+@supports (background-clip: text) {
+  .home-startup .home-startup-wordmark span {
+    color: transparent;
+    background: linear-gradient(110deg, var(--guest-amber) 40%, #fff3cf 50%, var(--guest-amber) 60%);
+    background-size: 260% 100%;
+    background-clip: text;
+    animation: home-startup-shimmer 560ms 95ms ease-in-out both;
+  }
+}
+
+.home-startup--leaving {
+  animation: home-startup-exit 180ms ease-out both;
+}
+
+@keyframes home-startup-settle {
+  from { opacity: 0; transform: translateY(6px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes home-startup-shimmer {
+  from { background-position: 100% 50%; }
+  to { background-position: 0 50%; }
+}
+
+@keyframes home-startup-exit {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-startup .home-startup-wordmark,
+  .home-startup .home-startup-wordmark span {
+    animation: none;
+    background-position: 100% 50%;
+  }
+
+  .home-startup--leaving {
+    animation-duration: 1ms;
+  }
+}

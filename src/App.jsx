@@ -2,6 +2,7 @@ import { matchPath, Routes, Route, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import PromoBanner from './components/PromoBanner';
 import GamesPage from './components/GamesPage';
+import HomeStartup from './components/HomeStartup';
 import LeaderboardPage from './pages/LeaderboardPage';
 import GeoWagerPage from './pages/GeoWagerPage';
 import CheckersPage from './pages/CheckersPage';
@@ -29,12 +30,18 @@ function App() {
   const { user, loading, profileSetup } = useAuth();
   const isHome = Boolean(matchPath('/', location.pathname));
   const hasAccount = Boolean(user && !user.is_anonymous);
+  const checkingProfile = hasAccount && profileSetup === 'loading';
+  const homePending = loading || checkingProfile;
   const usesOwnLayout = OWN_LAYOUT_ROUTES.some((path) => matchPath(path, location.pathname));
-  const showChrome = !usesOwnLayout && (!isHome || (!loading && hasAccount));
+  const showChrome = !usesOwnLayout && (!isHome || (!homePending && hasAccount));
 
   let home = <GuestHomePage />;
-  if (loading) {
-    home = <main className="game-access-status" role="status">Checking your session…</main>;
+  if (homePending) {
+    home = (
+      <main className="home-startup-base">
+        <span className="home-startup-status" role="status">Checking your session…</span>
+      </main>
+    );
   } else if (hasAccount) {
     home = (
       <div className="page-content home-content">
@@ -44,7 +51,7 @@ function App() {
     );
   }
 
-  if (user && !user.is_anonymous && profileSetup !== 'complete') {
+  if (hasAccount && profileSetup !== 'complete' && !(isHome && checkingProfile)) {
     if (profileSetup === 'pending') return <CompleteGoogleProfile />;
     return <main className="game-access-status" role="status">
       {profileSetup === 'error' ? 'Unable to load your account. Please refresh and try again.' : 'Checking your account…'}
@@ -74,6 +81,7 @@ function App() {
         <Route path="/promotions" element={<PromotionsPage />} />
       </Routes>
       {showChrome && <Footer />}
+      {isHome && <HomeStartup pending={homePending} />}
     </div>
   );
 }
