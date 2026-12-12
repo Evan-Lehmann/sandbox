@@ -5,6 +5,7 @@ import golfArt from '../assets/game-cards/golf.webp';
 import poolArt from '../assets/game-cards/pool.webp';
 import unoArt from '../assets/game-cards/uno.webp';
 import wordHuntArt from '../assets/game-cards/word-hunt.webp';
+import GuestRecentWins from '../components/GuestRecentWins';
 import { SIGN_IN_PATH, SIGN_UP_PATH } from '../lib/authRoutes';
 import './GuestHomePage.css';
 
@@ -87,11 +88,7 @@ export default function GuestHomePage() {
         <GuestCardCarousel />
       </main>
 
-      <footer className="guest-home-wrap guest-home-footer">
-        <span>Wagerly.gg</span>
-        <Link to="/help">Help &amp; support</Link>
-      </footer>
-
+      <GuestRecentWins games={gameCards} />
     </div>
   );
 }

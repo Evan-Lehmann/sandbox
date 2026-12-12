@@ -119,11 +119,6 @@
   background: #ffda8c;
 }
 
-.guest-home-footer a:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
 .guest-home-fan {
   position: relative;
   container-type: inline-size;
@@ -305,17 +300,106 @@
   }
 }
 
-.guest-home-footer {
+.guest-wins {
+  padding-block: 10px 22px;
+}
+
+.guest-wins-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 13px;
-  min-height: 60px;
-  padding-block: 14px;
-  border-top: 1px solid var(--guest-line);
+  gap: 12px;
+  margin-bottom: 9px;
+}
+
+.guest-wins-heading h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.guest-wins-heading span {
+  color: var(--guest-secondary);
+  font-size: 11px;
+}
+
+.guest-wins-track {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 6px;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #414650 transparent;
+}
+
+.guest-wins-track:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--guest-amber);
+  outline-offset: 3px;
+}
+
+.guest-win {
+  display: grid;
+  flex: 0 0 clamp(174px, 36vw, 210px);
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 54px;
+  padding: 7px 9px;
+  border: 1px solid #30343c;
+  border-radius: 9px;
+  background: #1a1d22;
+  scroll-snap-align: start;
+}
+
+.guest-win-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--tile-bg);
+}
+
+.guest-win-icon img {
+  display: block;
+  width: 27px;
+  height: 27px;
+  object-fit: contain;
+}
+
+.guest-win-details {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+  line-height: 1.35;
+}
+
+.guest-win-game,
+.guest-win-player {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guest-win-game {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.guest-win-player {
   color: var(--guest-muted);
+  font-size: 10px;
+}
+
+.guest-win-payout {
+  color: var(--guest-amber);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
 }
 
 @media (max-width: 720px) {
