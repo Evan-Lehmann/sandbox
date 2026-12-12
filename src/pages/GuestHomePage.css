@@ -301,49 +301,71 @@
 }
 
 .guest-wins {
+  container-type: inline-size;
   padding-block: 10px 22px;
 }
 
 .guest-wins-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 9px;
-}
-
-.guest-wins-heading h2 {
-  margin: 0;
+  margin-block: 0 9px;
   font-size: 14px;
   font-weight: 800;
 }
 
-.guest-wins-heading span {
-  color: var(--guest-secondary);
-  font-size: 11px;
+.guest-wins-track {
+  overflow: clip;
+  mask-image: linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent);
 }
 
-.guest-wins-track {
+.guest-wins-belt {
   display: flex;
+  width: max-content;
+  animation: guest-wins-scroll 34s linear infinite;
+}
+
+.guest-wins-list {
+  display: grid;
+  flex: none;
+  grid-auto-columns: minmax(clamp(174px, 36vw, 210px), 1fr);
+  grid-auto-flow: column;
   gap: 8px;
+  min-width: 100cqw;
   margin: 0;
-  padding: 0 0 6px;
-  overflow-x: auto;
+  padding: 0 8px 0 0;
   list-style: none;
-  scroll-snap-type: x proximity;
+}
+
+@keyframes guest-wins-scroll {
+  to { transform: translateX(-50%); }
+}
+
+@media (hover: hover) {
+  .guest-wins-track:hover .guest-wins-belt {
+    animation-play-state: paused;
+  }
+}
+
+.guest-wins-track:focus {
+  overflow-x: auto;
+  mask-image: none;
   scrollbar-width: thin;
   scrollbar-color: #414650 transparent;
 }
 
 .guest-wins-track:focus-visible {
-  border-radius: 8px;
   outline: 2px solid var(--guest-amber);
   outline-offset: 3px;
 }
 
+.guest-wins-track:focus .guest-wins-belt {
+  animation: none;
+}
+
+.guest-wins-track:focus .guest-wins-list[aria-hidden] {
+  display: none;
+}
+
 .guest-win {
   display: grid;
-  flex: 0 0 clamp(174px, 36vw, 210px);
   grid-template-columns: 32px minmax(0, 1fr) auto;
   align-items: center;
   gap: 9px;
@@ -352,7 +374,6 @@
   border: 1px solid #30343c;
   border-radius: 9px;
   background: #1a1d22;
-  scroll-snap-align: start;
 }
 
 .guest-win-icon {
@@ -396,10 +417,11 @@
 }
 
 .guest-win-payout {
-  color: var(--guest-amber);
+  color: #57df93;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 @media (max-width: 720px) {
@@ -435,6 +457,21 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .guest-wins-track {
+    overflow-x: auto;
+    mask-image: none;
+    scrollbar-width: thin;
+    scrollbar-color: #414650 transparent;
+  }
+
+  .guest-wins-belt {
+    animation: none;
+  }
+
+  .guest-wins-list[aria-hidden] {
+    display: none;
+  }
+
   .guest-home-tile {
     animation: none;
     transition: none;
