@@ -1,15 +1,27 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import battleshipArt from '../assets/game-cards/battleship.webp';
+import golfArt from '../assets/game-cards/golf.webp';
+import poolArt from '../assets/game-cards/pool.webp';
+import unoArt from '../assets/game-cards/uno.webp';
+import wordHuntArt from '../assets/game-cards/word-hunt.webp';
 import { SIGN_IN_PATH, SIGN_UP_PATH } from '../lib/authRoutes';
 import './GuestHomePage.css';
 
-const fanTiles = ['d-pad', 'track', 'joystick', 'blocks', 'target'];
-const fanLoop = [...fanTiles, ...fanTiles];
+const gameCards = [
+  { id: 'battleship', title: 'Battleship', art: battleshipArt },
+  { id: 'pool', title: 'Pool', art: poolArt },
+  { id: 'word-hunt', title: 'Word Hunt', art: wordHuntArt },
+  { id: 'uno', title: 'UNO', art: unoArt },
+  { id: 'golf', title: 'Golf', art: golfArt },
+];
+const fanLoop = [...gameCards, ...gameCards];
+const carouselLabel = `Illustrated game cards: ${gameCards.map((card) => card.title).join(', ')}`;
 const motionPreference = '(prefers-reduced-motion: reduce)';
 const rotationInterval = 2400;
 
 function GuestCardCarousel() {
-  const [activeIndex, setActiveIndex] = useState(Math.floor(fanTiles.length / 2));
+  const [activeIndex, setActiveIndex] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia(motionPreference).matches);
 
   useEffect(() => {
@@ -29,18 +41,21 @@ function GuestCardCarousel() {
   }, [reducedMotion]);
 
   return (
-    <figure className="guest-home-fan" aria-label="Carousel of illustrated arcade cards">
+    <figure className="guest-home-fan" aria-label={carouselLabel}>
       <div className="guest-home-deck" aria-hidden="true">
-        {fanLoop.map((tile, index) => {
+        {fanLoop.map((card, index) => {
           // The second copy lets a card exit one edge while its copy enters the other.
           const half = fanLoop.length / 2;
           const slot = (index - activeIndex + fanLoop.length + half) % fanLoop.length - half;
           return (
             <span
-              key={`${tile}-${index}`}
-              className={`guest-home-tile guest-home-tile--${tile}`}
+              key={`${card.id}-${index}`}
+              className={`guest-home-tile guest-home-tile--${card.id}`}
               data-slot={slot}
-            />
+            >
+              <img className="guest-home-tile-art" src={card.art} alt="" draggable="false" />
+              <span className="guest-home-tile-title">{card.title}</span>
+            </span>
           );
         })}
       </div>
