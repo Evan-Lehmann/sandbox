@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import BirthDateFields from '../components/BirthDateFields';
+import SignUpUsernameInput from '../components/SignUpUsernameInput';
 import { readBirthDate } from '../lib/birthDate';
 import { authDestination, authLink, SIGN_IN_PATH, SIGN_UP_PATH } from '../lib/authRoutes';
 import googleLogo from '../assets/google.svg';
@@ -13,7 +14,7 @@ const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,15}$/;
 const FIELD_HINTS = {
   email: 'Enter a valid email address.',
   password: 'Use at least 8 characters.',
-  username: 'Use 3–15 letters, numbers or underscores.',
+  playerHandle: 'Use 3–15 letters, numbers or underscores.',
   birthDate: 'Enter a valid date of birth.',
 };
 
@@ -63,7 +64,7 @@ export default function AuthPage({ mode }) {
   const usernameTaken = usernameCheck?.username === username && usernameCheck.available === false;
   const emailError = fieldError?.name === 'email' ? fieldError.message : null;
   const passwordError = fieldError?.name === 'password' ? fieldError.message : null;
-  const usernameError = fieldError?.name === 'username' ? fieldError.message : null;
+  const usernameError = fieldError?.name === 'playerHandle' ? fieldError.message : null;
   const birthDateIssue = fieldError?.name === 'birthDate' ? fieldError : null;
 
   useEffect(() => {
@@ -114,7 +115,7 @@ export default function AuthPage({ mode }) {
     const password = form.get('password');
 
     if (isSignUp && usernameTaken) {
-      showFieldError(formElement.elements.username, 'Username already taken.');
+      showFieldError(formElement.elements.playerHandle, 'Username already taken.');
       return;
     }
     const birthDate = isSignUp ? readBirthDate(form) : null;
@@ -205,20 +206,13 @@ export default function AuthPage({ mode }) {
           {isSignUp && (
             <>
               <div className="auth-page-field">
-                <label htmlFor="auth-username">Username</label>
-                <input
-                  id="auth-username"
-                  name="username"
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
+                <label htmlFor="signup-player-handle">Username</label>
+                <SignUpUsernameInput
+                  id="signup-player-handle"
                   aria-describedby="auth-username-hint"
                   aria-invalid={!!usernameError || usernameTaken || undefined}
                   value={username}
-                  onChange={(event) => setUsername(event.target.value.replace(/\s/g, ''))}
-                  pattern="[A-Za-z0-9_]{3,15}"
-                  maxLength={15}
-                  required
+                  onValueChange={(value) => setUsername(value.replace(/\s/g, ''))}
                 />
                 <FieldHint
                   id="auth-username-hint"

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import BirthDateFields from '../components/BirthDateFields';
+import SignUpUsernameInput from '../components/SignUpUsernameInput';
 import { readBirthDate } from '../lib/birthDate';
 import './GuestHomePage.css';
 import './AuthPage.css';
@@ -50,10 +51,13 @@ export default function CompleteGoogleProfile() {
         <h1>Complete your account</h1>
         <form className="auth-page-form" onSubmit={handleSubmit}>
           <div className="auth-page-field">
-            <label htmlFor="google-username">Username</label>
-            <input id="google-username" name="username" value={username} onChange={(event) => setUsername(event.target.value)}
-              autoComplete="off" autoCapitalize="none" pattern="[A-Za-z0-9_]{3,15}" maxLength={15}
-              aria-describedby="google-username-hint" required />
+            <label htmlFor="google-player-handle">Username</label>
+            <SignUpUsernameInput
+              id="google-player-handle"
+              value={username}
+              onValueChange={setUsername}
+              aria-describedby="google-username-hint"
+            />
             <p id="google-username-hint" className="auth-page-hint">3–15 letters, numbers or underscores.</p>
           </div>
           <BirthDateFields
