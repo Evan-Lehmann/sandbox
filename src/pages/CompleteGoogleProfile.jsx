@@ -4,9 +4,12 @@ import './GuestHomePage.css';
 import './AuthPage.css';
 
 export default function CompleteGoogleProfile() {
-  const { finishGoogleProfile, signOut } = useAuth();
-  const [username, setUsername] = useState('');
-  const [birthDate, setBirthDate] = useState('');
+  const { finishGoogleProfile, profile, signOut } = useAuth();
+  const existingName = profile?.username ?? '';
+  const [username, setUsername] = useState(
+    /^[A-Za-z0-9_]{3,15}$/.test(existingName) && !/^g_[0-9a-f]{13}$/.test(existingName) ? existingName : '',
+  );
+  const [birthDate, setBirthDate] = useState(profile?.date_of_birth ?? '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -53,7 +56,7 @@ export default function CompleteGoogleProfile() {
           </button>
         </form>
         <p className="auth-page-switch">
-          <button type="button" className="auth-page-signout" onClick={signOut}>Sign out</button>
+          <button type="button" className="auth-page-signout" onClick={signOut} disabled={busy}>Sign out</button>
         </p>
       </main>
     </div>

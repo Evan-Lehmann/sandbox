@@ -4,54 +4,63 @@ import { SIGN_IN_PATH } from '../lib/authRoutes';
 
 const AuthContext = createContext(undefined);
 
+function readProfile(userId) {
+  return supabase
+    .from('profiles')
+    .select('id, username, balance_cents, date_of_birth, created_at')
+    .eq('id', userId)
+    .maybeSingle();
+}
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
-  const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [profileSetup, setProfileSetup] = useState({ userId: null, status: 'loading' });
+  const [account, setAccount] = useState(null);
+  const user = session?.user ?? null;
+  const accountId = user && !user.is_anonymous ? user.id : null;
+  const hasGoogleIdentity = user?.app_metadata?.provider === 'google'
+    || user?.app_metadata?.providers?.includes('google')
+    || user?.identities?.some((identity) => identity.provider === 'google');
 
-  const fetchProfile = useCallback(async (userId) => {
-    if (!userId) {
-      setProfile(null);
-      return;
+  const loadAccount = useCallback(async () => {
+    try {
+      const [profileResult, setupResult] = await Promise.all([
+        readProfile(accountId),
+        supabase.rpc('google_profile_pending'),
+      ]);
+      const profile = profileResult.error ? null : profileResult.data;
+      const hasUsername = Boolean(profile?.username?.trim());
+
+      if (setupResult.error || typeof setupResult.data !== 'boolean') {
+        return { userId: accountId, profile, status: 'error' };
+      }
+      // Recheck the profile so an OAuth session alone never opens the lobby.
+      if (setupResult.data || (hasGoogleIdentity && !profileResult.error && (!hasUsername || !profile?.date_of_birth))) {
+        return { userId: accountId, profile, status: 'pending' };
+      }
+      return { userId: accountId, profile, status: hasUsername ? 'complete' : 'error' };
+    } catch {
+      return { userId: accountId, profile: null, status: 'error' };
     }
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, username, balance_cents, date_of_birth, created_at')
-      .eq('id', userId)
-      .single();
+  }, [accountId, hasGoogleIdentity]);
 
-    if (!error) setProfile(data);
+  useEffect(() => {
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setAccount((current) => current?.userId === nextSession?.user?.id ? current : null);
+      setLoading(false);
+    });
+    return () => listener.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (session?.user) fetchProfile(session.user.id);
-      setLoading(false);
-    });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      if (session?.user) {
-        fetchProfile(session.user.id);
-      } else {
-        setProfile(null);
-      }
-    });
-
-    return () => listener.subscription.unsubscribe();
-  }, [fetchProfile]);
-
-  useEffect(() => {
-    const userId = session?.user?.id;
-    if (!userId || session.user.is_anonymous) return;
+    if (!accountId) return;
     let cancelled = false;
-    supabase.rpc('google_profile_pending').then(({ data, error }) => {
-      if (!cancelled) setProfileSetup({ userId, status: error ? 'error' : data ? 'pending' : 'complete' });
+    loadAccount().then((result) => {
+      if (!cancelled) setAccount(result);
     });
     return () => { cancelled = true; };
-  }, [session?.user?.id, session?.user?.is_anonymous]);
+  }, [accountId, loadAccount]);
 
   const signUp = (email, password, username, dateOfBirth) =>
     supabase.auth.signUp({
@@ -82,25 +91,33 @@ export function AuthProvider({ children }) {
     return !data;
   }, []);
 
-  const refreshProfile = () => fetchProfile(session?.user?.id);
+  async function refreshProfile() {
+    if (!accountId) return;
+    const { data, error } = await readProfile(accountId);
+    if (!error && data) {
+      setAccount((current) => current?.userId === accountId ? { ...current, profile: data } : current);
+    }
+  }
 
+  const profile = account?.userId === accountId ? account.profile : null;
   const value = {
     session,
-    user: session?.user ?? null,
+    user,
     profile,
     balanceDollars: profile ? profile.balance_cents / 100 : 0,
-    isAuthenticated: Boolean(session?.user && !session.user.is_anonymous),
+    isAuthenticated: Boolean(accountId),
     loading,
-    profileSetup: !session?.user || session.user.is_anonymous
-      ? 'complete'
-      : profileSetup.userId === session.user.id ? profileSetup.status : 'loading',
+    profileSetup: !accountId ? 'complete' : account?.userId === accountId ? account.status : 'loading',
     finishGoogleProfile: async (username, dateOfBirth) => {
       const result = await supabase.rpc('complete_google_profile', {
         chosen_username: username, birth_date: dateOfBirth,
       });
       if (!result.error) {
-        await fetchProfile(session.user.id);
-        setProfileSetup({ userId: session.user.id, status: 'complete' });
+        const updated = await loadAccount();
+        setAccount((current) => current?.userId === accountId ? updated : current);
+        if (updated.status === 'pending') {
+          return { error: { message: 'Could not confirm your account setup. Please refresh and try again.' } };
+        }
       }
       return result;
     },
