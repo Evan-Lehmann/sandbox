@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { supabase } from '../lib/supabase';
+import { createSessionDataClient, supabase } from '../lib/supabase';
 import { SIGN_IN_PATH } from '../lib/authRoutes';
 
 const AuthContext = createContext(undefined);
+const ACCOUNT_CHECK_TIMEOUT_MS = 10000;
 
-function readProfile(userId) {
-  return supabase
+function readProfile(userId, client = supabase) {
+  return client
     .from('profiles')
     .select('id, username, balance_cents, date_of_birth, created_at')
     .eq('id', userId)
@@ -18,16 +19,28 @@ export function AuthProvider({ children }) {
   const [account, setAccount] = useState(null);
   const user = session?.user ?? null;
   const accountId = user && !user.is_anonymous ? user.id : null;
+  const accessToken = session?.access_token;
+  const needsAccountCheck = !!accountId && account?.userId !== accountId;
   const hasGoogleIdentity = user?.app_metadata?.provider === 'google'
     || user?.app_metadata?.providers?.includes('google')
     || user?.identities?.some((identity) => identity.provider === 'google');
 
-  const loadAccount = useCallback(async () => {
+  const loadAccount = useCallback(async (controller = new AbortController()) => {
+    const { signal } = controller;
+    let onAbort;
+    const interrupted = new Promise((_, reject) => {
+      onAbort = () => reject(signal.reason);
+      signal.addEventListener('abort', onAbort, { once: true });
+    });
+    const timeout = window.setTimeout(() => controller.abort(), ACCOUNT_CHECK_TIMEOUT_MS);
     try {
-      const [profileResult, setupResult] = await Promise.all([
-        readProfile(accountId),
-        supabase.rpc('google_profile_pending'),
+      // The auth event already supplied a token. These queries can skip the SDK's session lookup.
+      const client = createSessionDataClient(accessToken);
+      const requests = Promise.all([
+        readProfile(accountId, client).abortSignal(signal),
+        client.rpc('google_profile_pending').abortSignal(signal),
       ]);
+      const [profileResult, setupResult] = await Promise.race([requests, interrupted]);
       const profile = profileResult.error ? null : profileResult.data;
       const hasUsername = Boolean(profile?.username?.trim());
 
@@ -41,8 +54,11 @@ export function AuthProvider({ children }) {
       return { userId: accountId, profile, status: hasUsername ? 'complete' : 'error' };
     } catch {
       return { userId: accountId, profile: null, status: 'error' };
+    } finally {
+      window.clearTimeout(timeout);
+      signal.removeEventListener('abort', onAbort);
     }
-  }, [accountId, hasGoogleIdentity]);
+  }, [accountId, accessToken, hasGoogleIdentity]);
 
   useEffect(() => {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
@@ -54,13 +70,17 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (!accountId) return;
+    if (!needsAccountCheck) return;
+    const controller = new AbortController();
     let cancelled = false;
-    loadAccount().then((result) => {
+    loadAccount(controller).then((result) => {
       if (!cancelled) setAccount(result);
     });
-    return () => { cancelled = true; };
-  }, [accountId, loadAccount]);
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [needsAccountCheck, loadAccount]);
 
   const signUp = (email, password, username, dateOfBirth) =>
     supabase.auth.signUp({
@@ -108,8 +128,10 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(accountId),
     loading,
     profileSetup: !accountId ? 'complete' : account?.userId === accountId ? account.status : 'loading',
+    retryAccountCheck: () => setAccount(null),
     finishGoogleProfile: async (username, dateOfBirth) => {
-      const result = await supabase.rpc('complete_google_profile', {
+      const client = createSessionDataClient(accessToken);
+      const result = await client.rpc('complete_google_profile', {
         chosen_username: username, birth_date: dateOfBirth,
       });
       if (!result.error) {

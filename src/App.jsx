@@ -14,6 +14,7 @@ import PromotionsPage from './pages/PromotionsPage';
 import GuestHomePage from './pages/GuestHomePage';
 import AuthPage from './pages/AuthPage';
 import CompleteGoogleProfile from './pages/CompleteGoogleProfile';
+import AccountCheckPage from './pages/AccountCheckPage';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import RequireAccount from './components/RequireAccount';
@@ -40,9 +41,7 @@ function App() {
 
   if (isAuthenticated && profileSetup !== 'complete') {
     if (profileSetup === 'pending') return <CompleteGoogleProfile />;
-    return <main className="game-access-status" role="status">
-      {profileSetup === 'error' ? 'Unable to load your account. Please refresh and try again.' : 'Checking your account…'}
-    </main>;
+    return <AccountCheckPage failed={profileSetup === 'error'} />;
   }
 
   return (
