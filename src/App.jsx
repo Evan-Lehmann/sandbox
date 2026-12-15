@@ -34,34 +34,39 @@ function App() {
   const googleCallback = isSignIn && location.key === 'default' ? initialGoogleCallback : null;
   const isLobby = isAuthenticated && (isHome || Boolean(matchPath('/games', location.pathname)));
   const usesOwnLayout = OWN_LAYOUT_ROUTES.some((path) => matchPath(path, location.pathname));
-  const showChrome = !usesOwnLayout && (!isHome || (!loading && isAuthenticated));
-
-  let home = <GuestHomePage />;
-  if (loading) {
-    home = <main className="game-access-status" role="status">Checking your session…</main>;
-  } else if (isAuthenticated) {
-    home = <GamesPage />;
-  }
-
-  if (googleCallback && authEvent === 'SIGNED_OUT') {
-    return <Navigate to="/" replace />;
-  }
+  const accountCheckFailed = sessionStatus === 'error' || (isAuthenticated && profileSetup === 'error');
+  const checkingAccount = loading || (isAuthenticated && profileSetup === 'loading');
+  const signedOutGoogleReturn = googleCallback && (authEvent === 'SIGNED_OUT'
+    || (googleCallback.resumed && !loading && sessionStatus === null));
 
   if (isAuthenticated && showGoogleSetup) {
     return <CompleteGoogleProfile key={user.id} />;
   }
 
+  const showGuestHome = signedOutGoogleReturn || (googleCallback?.resumed && checkingAccount)
+    || (isHome && !accountCheckFailed && (!isAuthenticated || checkingAccount));
+
+  if (showGuestHome) {
+    return (
+      <div className="app">
+        <ScrollToTop />
+        <GuestHomePage />
+        {signedOutGoogleReturn && <Navigate to="/" replace />}
+      </div>
+    );
+  }
+
   if ((loading && isAuthEntry) || sessionStatus === 'loading' || sessionStatus === 'error'
     || (isAuthenticated && profileSetup !== 'complete')) {
-    return <AccountCheckPage failed={sessionStatus === 'error' || (isAuthenticated && profileSetup === 'error')} />;
+    return <AccountCheckPage failed={accountCheckFailed} />;
   }
 
   return (
     <div className={isLobby ? 'app app--lobby' : 'app'}>
       <ScrollToTop />
-      {showChrome && <Header lobby={isLobby} />}
+      {!usesOwnLayout && <Header lobby={isLobby} />}
       <Routes>
-        <Route path="/" element={home} />
+        <Route path="/" element={<GamesPage />} />
         <Route path={SIGN_IN_PATH} element={<AuthPage key="signin" mode="signin" googleCallback={googleCallback} />} />
         <Route path={SIGN_UP_PATH} element={<AuthPage key="signup" mode="signup" />} />
         <Route element={<RequireAccount />}>
@@ -78,7 +83,7 @@ function App() {
         <Route path="/responsible-gaming" element={<ResponsibleGamingPage />} />
         <Route path="/fairness" element={<FairnessPage />} />
       </Routes>
-      {showChrome && <Footer />}
+      {!usesOwnLayout && <Footer />}
     </div>
   );
 }

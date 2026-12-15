@@ -56,7 +56,7 @@ export function readGoogleCallback(url) {
     // Use the default destination if the redirect intent could not be read.
   }
   // The SDK clears the token fragment before resolving the session.
-  const resumed = hasStoredReturn && url.href.endsWith('#');
+  const resumed = hasStoredReturn && !failed && !hasCredentials && url.href.endsWith('#');
   if (!failed && !hasCredentials && !resumed) return null;
-  return { entryPath, returnTo: authDestination(returnTo) };
+  return { entryPath, returnTo: authDestination(returnTo), resumed };
 }
