@@ -47,7 +47,7 @@
   font: 500 16px/1.3 "Manrope", var(--font-body);
 }
 
-#google-username:autofill {
+.auth-page-field input[name="username"]:autofill {
   box-shadow: inset 0 0 0 44px var(--auth-field-background);
   -webkit-text-fill-color: var(--guest-foreground);
 }

@@ -216,7 +216,7 @@ export default function AuthPage({ mode }) {
                 <input
                   id="auth-username"
                   name="username"
-                  autoComplete="username"
+                  autoComplete="off"
                   autoCapitalize="none"
                   spellCheck={false}
                   aria-describedby="auth-username-hint"

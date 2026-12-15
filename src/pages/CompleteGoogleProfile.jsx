@@ -5,10 +5,7 @@ import './AuthPage.css';
 
 export default function CompleteGoogleProfile() {
   const { finishGoogleProfile, profile, signOut } = useAuth();
-  const existingName = profile?.username ?? '';
-  const [username, setUsername] = useState(
-    /^[A-Za-z0-9_]{3,15}$/.test(existingName) && !/^g_[0-9a-f]{13}$/.test(existingName) ? existingName : '',
-  );
+  const [username, setUsername] = useState('');
   const [birthDate, setBirthDate] = useState(profile?.date_of_birth ?? '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,7 +36,7 @@ export default function CompleteGoogleProfile() {
         <form className="auth-page-form" onSubmit={handleSubmit}>
           <div className="auth-page-field">
             <label htmlFor="google-username">Username</label>
-            <input id="google-username" value={username} onChange={(event) => setUsername(event.target.value)}
+            <input id="google-username" name="username" value={username} onChange={(event) => setUsername(event.target.value)}
               autoComplete="off" autoCapitalize="none" pattern="[A-Za-z0-9_]{3,15}" maxLength={15}
               aria-describedby="google-username-hint" required />
             <p id="google-username-hint" className="auth-page-hint">3–15 letters, numbers or underscores.</p>
