@@ -4,12 +4,11 @@ import { useAuth } from '../context/AuthContext';
 import BirthDateFields from '../components/BirthDateFields';
 import SignUpUsernameInput from '../components/SignUpUsernameInput';
 import { readBirthDate } from '../lib/birthDate';
-import { authDestination, authLink, SIGN_IN_PATH, SIGN_UP_PATH } from '../lib/authRoutes';
+import { authDestination, authLink, SIGN_IN_PATH, SIGN_UP_PATH, storeGoogleReturn } from '../lib/authRoutes';
 import googleLogo from '../assets/google.svg';
 import './GuestHomePage.css';
 import './AuthPage.css';
 
-const GOOGLE_RETURN_KEY = 'wagerly.googleReturnTo';
 const SIGNUP_UNCONFIRMED = 'We couldn’t confirm your sign-up. If you received a confirmation email, open its link. Otherwise, try again.';
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,15}$/;
 const FIELD_HINTS = {
@@ -19,48 +18,30 @@ const FIELD_HINTS = {
   birthDate: 'Enter a valid date of birth.',
 };
 
-function readGoogleReturnTo() {
-  try {
-    return sessionStorage.getItem(GOOGLE_RETURN_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function storeGoogleReturnTo(path) {
-  try {
-    if (path) sessionStorage.setItem(GOOGLE_RETURN_KEY, path);
-    else sessionStorage.removeItem(GOOGLE_RETURN_KEY);
-  } catch {
-    // Sign-in can still return to the homepage if browser storage is unavailable.
-  }
-}
-
 function FieldHint({ id, hint, error }) {
   if (error) return <p id={id} className="auth-page-error" role="alert">{error}</p>;
   if (hint) return <p id={id} className="auth-page-hint">{hint}</p>;
   return null;
 }
 
-export default function AuthPage({ mode }) {
-  const { user, loading, signUp, signIn, signInWithGoogle, isUsernameAvailable } = useAuth();
+export default function AuthPage({ mode, googleCallback }) {
+  const { isAuthenticated, loading, signUp, signIn, signInWithGoogle, isUsernameAvailable } = useAuth();
   const [params] = useSearchParams();
-  const { hash } = useLocation();
+  const { state } = useLocation();
   const isSignUp = mode === 'signup';
   const title = isSignUp ? 'Create account' : 'Sign in';
+  const googleErrorMessage = isSignUp
+    ? 'Google sign-up couldn’t finish. Try again or create your account with email.'
+    : 'Google sign-in couldn’t finish. Try again or sign in with email.';
   const headingRef = useRef(null);
-  const [googleReturnTo] = useState(() => isSignUp ? null : readGoogleReturnTo());
-  const returnTo = authDestination(params.get('returnTo') ?? googleReturnTo);
+  const returnTo = authDestination(params.get('returnTo') ?? googleCallback?.returnTo);
   const [username, setUsername] = useState('');
   const [usernameCheck, setUsernameCheck] = useState(null);
   const [fieldError, setFieldError] = useState(null);
   const [pending, setPending] = useState(null);
-  const [error, setError] = useState(() => {
-    const callbackError = params.has('error') || new URLSearchParams(hash.slice(1)).has('error');
-    return !isSignUp && callbackError
-      ? 'Google sign-in couldn’t finish. Use the verified email on your Wagerly account, or create an account below.'
-      : '';
-  });
+  const [error, setError] = useState('');
+  const [dismissedGoogleError, setDismissedGoogleError] = useState(false);
+  const visibleError = error || (state?.googleError && !dismissedGoogleError ? googleErrorMessage : '');
   const [confirmationSent, setConfirmationSent] = useState(false);
   const usernameTaken = usernameCheck?.username === username && usernameCheck.available === false;
   const emailError = fieldError?.name === 'email' ? fieldError.message : null;
@@ -73,8 +54,8 @@ export default function AuthPage({ mode }) {
   }, [isSignUp]);
 
   useEffect(() => {
-    if (!isSignUp && !loading && user && !user.is_anonymous) storeGoogleReturnTo(null);
-  }, [isSignUp, loading, user]);
+    if (googleCallback && !loading) storeGoogleReturn(null);
+  }, [googleCallback, loading]);
 
   useEffect(() => {
     if (!isSignUp || !USERNAME_PATTERN.test(username)) return;
@@ -94,6 +75,7 @@ export default function AuthPage({ mode }) {
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
+    setDismissedGoogleError(true);
     setConfirmationSent(false);
     setFieldError(null);
 
@@ -146,21 +128,26 @@ export default function AuthPage({ mode }) {
   async function handleGoogle() {
     setPending('google');
     setError('');
+    setDismissedGoogleError(true);
 
     try {
-      storeGoogleReturnTo(returnTo);
+      storeGoogleReturn(isSignUp ? SIGN_UP_PATH : SIGN_IN_PATH, returnTo);
       const { error: authError } = await signInWithGoogle();
       if (!authError) return;
     } catch {
       // Fall back to email if the OAuth redirect cannot start.
     }
-    storeGoogleReturnTo(null);
-    setError('Google sign-in is unavailable. You can still sign in with email.');
+    storeGoogleReturn(null);
+    setError(googleErrorMessage);
     setPending(null);
   }
 
-  if (!loading && user && !user.is_anonymous) {
+  if (!loading && isAuthenticated) {
     return <Navigate to={returnTo} replace />;
+  }
+
+  if (googleCallback) {
+    return <Navigate to={authLink(googleCallback.entryPath, returnTo)} state={{ googleError: true }} replace />;
   }
 
   return (
@@ -241,12 +228,12 @@ export default function AuthPage({ mode }) {
             <div className="auth-page-divider">or</div>
             <button className="auth-page-button auth-page-google" type="button" onClick={handleGoogle} disabled={loading || !!pending}>
               <img src={googleLogo} alt="" width="18" height="18" />
-              {pending === 'google' ? 'Opening Google…' : 'Continue with Google'}
+              {pending === 'google' ? 'Opening Google…' : isSignUp ? 'Sign up with Google' : 'Continue with Google'}
             </button>
           </>
         }
 
-        {error && <p className="auth-page-error auth-page-message" role="alert">{error}</p>}
+        {visibleError && <p className="auth-page-error auth-page-message" role="alert">{visibleError}</p>}
         {confirmationSent && <p className="auth-page-message" role="status">Check your email to confirm your account.</p>}
 
         <p className="auth-page-switch">

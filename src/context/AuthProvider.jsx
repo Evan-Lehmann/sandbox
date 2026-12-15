@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { AuthContext } from './AuthContext';
 import { createSessionDataClient, supabase } from '../lib/supabase';
-import { SIGN_IN_PATH } from '../lib/authRoutes';
+import { SIGN_IN_PATH, storeGoogleReturn } from '../lib/authRoutes';
 
 const ACCOUNT_REQUEST_TIMEOUT_MS = 10000;
 
@@ -32,9 +32,10 @@ function readProfile(userId, client = supabase) {
 }
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [auth, setAuth] = useState(null);
   const [account, setAccount] = useState(null);
+  const session = auth?.session ?? null;
+  const loading = auth === null;
   const user = session?.user ?? null;
   const accountId = user && !user.is_anonymous ? user.id : null;
   const accessToken = session?.access_token;
@@ -70,10 +71,9 @@ export function AuthProvider({ children }) {
   }, [accountId, accessToken, hasGoogleIdentity]);
 
   useEffect(() => {
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      setAuth({ event, session: nextSession });
       setAccount((current) => current?.userId === nextSession?.user?.id ? current : null);
-      setLoading(false);
     });
     return () => listener.subscription.unsubscribe();
   }, []);
@@ -107,7 +107,11 @@ export function AuthProvider({ children }) {
       options: { redirectTo: new URL(SIGN_IN_PATH, window.location.origin).href },
     });
 
-  const signOut = () => supabase.auth.signOut();
+  const signOut = async () => {
+    const result = await supabase.auth.signOut();
+    if (!result.error) storeGoogleReturn(null);
+    return result;
+  };
 
   const isUsernameAvailable = useCallback(async (username) => {
     const { data, error } = await supabase
@@ -165,6 +169,7 @@ export function AuthProvider({ children }) {
     balanceDollars: profile ? profile.balance_cents / 100 : 0,
     isAuthenticated: Boolean(accountId),
     loading,
+    authEvent: auth?.event,
     profileSetup: !accountId ? 'complete' : account?.userId === accountId ? account.status : 'loading',
     retryAccountCheck: () => setAccount(null),
     confirmGoogleProfile,

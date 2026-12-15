@@ -1,14 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import './GuestHomePage.css';
 import './AuthPage.css';
 
-export default function AccountCheckPage({ failed }) {
+export default function AccountCheckPage({ failed, googleCallback }) {
   const { retryAccountCheck, signOut } = useAuth();
   const navigate = useNavigate();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
+  const [showStatus, setShowStatus] = useState(false);
+
+  useEffect(() => {
+    if (failed) return;
+    const timer = window.setTimeout(() => setShowStatus(true), 400);
+    return () => window.clearTimeout(timer);
+  }, [failed]);
 
   async function leaveAccount() {
     setSigningOut(true);
@@ -44,7 +51,7 @@ export default function AccountCheckPage({ failed }) {
             </p>
           </>
         ) : (
-          <p role="status">Checking your account…</p>
+          <p role="status">{showStatus && (googleCallback ? 'Finishing with Google…' : 'Checking your account…')}</p>
         )}
       </main>
     </div>

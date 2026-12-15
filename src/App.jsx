@@ -1,4 +1,4 @@
-import { matchPath, Routes, Route, useLocation } from 'react-router-dom';
+import { matchPath, Navigate, Routes, Route, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import GamesPage from './components/GamesPage';
 import LeaderboardPage from './pages/LeaderboardPage';
@@ -20,14 +20,18 @@ import ScrollToTop from './components/ScrollToTop';
 import RequireAccount from './components/RequireAccount';
 import { useAuth } from './context/AuthContext';
 import { SIGN_IN_PATH, SIGN_UP_PATH } from './lib/authRoutes';
+import { initialGoogleCallback } from './lib/supabase';
 import './App.css';
 
 const OWN_LAYOUT_ROUTES = ['/geowager', '/checkers', SIGN_IN_PATH, SIGN_UP_PATH];
 
 function App() {
   const location = useLocation();
-  const { isAuthenticated, loading, profileSetup } = useAuth();
+  const { isAuthenticated, loading, authEvent, profileSetup } = useAuth();
   const isHome = Boolean(matchPath('/', location.pathname));
+  const isSignIn = Boolean(matchPath(SIGN_IN_PATH, location.pathname));
+  const isAuthEntry = isSignIn || Boolean(matchPath(SIGN_UP_PATH, location.pathname));
+  const googleCallback = isSignIn && location.key === 'default' ? initialGoogleCallback : null;
   const isLobby = isAuthenticated && (isHome || Boolean(matchPath('/games', location.pathname)));
   const usesOwnLayout = OWN_LAYOUT_ROUTES.some((path) => matchPath(path, location.pathname));
   const showChrome = !usesOwnLayout && (!isHome || (!loading && isAuthenticated));
@@ -39,9 +43,16 @@ function App() {
     home = <GamesPage />;
   }
 
-  if (isAuthenticated && profileSetup !== 'complete') {
-    if (profileSetup === 'pending') return <CompleteGoogleProfile />;
-    return <AccountCheckPage failed={profileSetup === 'error'} />;
+  if (googleCallback && authEvent === 'SIGNED_OUT') {
+    return <Navigate to="/" replace />;
+  }
+
+  if (isAuthenticated && profileSetup === 'pending') {
+    return <CompleteGoogleProfile />;
+  }
+
+  if ((loading && isAuthEntry) || (isAuthenticated && profileSetup !== 'complete')) {
+    return <AccountCheckPage failed={profileSetup === 'error'} googleCallback={Boolean(googleCallback)} />;
   }
 
   return (
@@ -50,7 +61,7 @@ function App() {
       {showChrome && <Header lobby={isLobby} />}
       <Routes>
         <Route path="/" element={home} />
-        <Route path={SIGN_IN_PATH} element={<AuthPage key="signin" mode="signin" />} />
+        <Route path={SIGN_IN_PATH} element={<AuthPage key="signin" mode="signin" googleCallback={googleCallback} />} />
         <Route path={SIGN_UP_PATH} element={<AuthPage key="signup" mode="signup" />} />
         <Route element={<RequireAccount />}>
           <Route path="/games" element={<GamesPage />} />

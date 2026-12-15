@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import BirthDateFields from '../components/BirthDateFields';
 import SignUpUsernameInput from '../components/SignUpUsernameInput';
@@ -8,11 +9,32 @@ import './AuthPage.css';
 
 export default function CompleteGoogleProfile() {
   const { finishGoogleProfile, confirmGoogleProfile, profile, signOut } = useAuth();
+  const navigate = useNavigate();
+  const headingRef = useRef(null);
   const [username, setUsername] = useState('');
   const [birthDateIssue, setBirthDateIssue] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [needsVerification, setNeedsVerification] = useState(false);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
+  async function leaveSetup() {
+    setSigningOut(true);
+    setError('');
+    try {
+      const { error } = await signOut();
+      if (error) setError('We couldn’t sign you out. Try again.');
+      else navigate('/', { replace: true });
+    } catch {
+      setError('We couldn’t sign you out. Try again.');
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -52,7 +74,7 @@ export default function CompleteGoogleProfile() {
         <span className="guest-home-wordmark">wagerly<span>.gg</span></span>
       </header>
       <main className="auth-page-content">
-        <h1>Complete your account</h1>
+        <h1 ref={headingRef} tabIndex={-1}>Complete your account</h1>
         <form className="auth-page-form" onSubmit={handleSubmit}>
           <div className="auth-page-field">
             <label htmlFor="google-player-handle">Username</label>
@@ -73,12 +95,14 @@ export default function CompleteGoogleProfile() {
             disabled={needsVerification}
           />
           {error && <p className="auth-page-error" role="alert">{error}</p>}
-          <button className="auth-page-button auth-page-submit" disabled={busy}>
+          <button className="auth-page-button auth-page-submit" disabled={busy || signingOut}>
             {busy ? 'Please wait…' : needsVerification ? 'Check again' : 'Continue'}
           </button>
         </form>
         <p className="auth-page-switch">
-          <button type="button" className="auth-page-signout" onClick={signOut} disabled={busy}>Sign out</button>
+          <button type="button" className="auth-page-signout" onClick={leaveSetup} disabled={busy || signingOut}>
+            {signingOut ? 'Signing out…' : 'Sign out'}
+          </button>
         </p>
       </main>
     </div>
