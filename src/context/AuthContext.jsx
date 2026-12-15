@@ -3,7 +3,25 @@ import { createSessionDataClient, supabase } from '../lib/supabase';
 import { SIGN_IN_PATH } from '../lib/authRoutes';
 
 const AuthContext = createContext(undefined);
-const ACCOUNT_CHECK_TIMEOUT_MS = 10000;
+const ACCOUNT_REQUEST_TIMEOUT_MS = 10000;
+
+async function runAccountRequest(request, controller = new AbortController()) {
+  const { signal } = controller;
+  let onAbort;
+  const interrupted = new Promise((_, reject) => {
+    onAbort = () => reject(signal.reason);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+  const timeout = window.setTimeout(() => {
+    controller.abort(new DOMException('The account request timed out', 'TimeoutError'));
+  }, ACCOUNT_REQUEST_TIMEOUT_MS);
+  try {
+    return await Promise.race([request(signal), interrupted]);
+  } finally {
+    window.clearTimeout(timeout);
+    signal.removeEventListener('abort', onAbort);
+  }
+}
 
 function readProfile(userId, client = supabase) {
   return client
@@ -25,22 +43,16 @@ export function AuthProvider({ children }) {
     || user?.app_metadata?.providers?.includes('google')
     || user?.identities?.some((identity) => identity.provider === 'google');
 
-  const loadAccount = useCallback(async (controller = new AbortController()) => {
-    const { signal } = controller;
-    let onAbort;
-    const interrupted = new Promise((_, reject) => {
-      onAbort = () => reject(signal.reason);
-      signal.addEventListener('abort', onAbort, { once: true });
-    });
-    const timeout = window.setTimeout(() => controller.abort(), ACCOUNT_CHECK_TIMEOUT_MS);
+  const loadAccount = useCallback(async (controller) => {
     try {
       // The auth event already supplied a token. These queries can skip the SDK's session lookup.
       const client = createSessionDataClient(accessToken);
-      const requests = Promise.all([
+      const [profileResult, setupResult] = await runAccountRequest((signal) => Promise.all([
         readProfile(accountId, client).abortSignal(signal),
-        client.rpc('google_profile_pending').abortSignal(signal),
-      ]);
-      const [profileResult, setupResult] = await Promise.race([requests, interrupted]);
+        hasGoogleIdentity
+          ? client.rpc('google_profile_pending').abortSignal(signal)
+          : { data: false, error: null },
+      ]), controller);
       const profile = profileResult.error ? null : profileResult.data;
       const hasUsername = Boolean(profile?.username?.trim());
 
@@ -54,9 +66,6 @@ export function AuthProvider({ children }) {
       return { userId: accountId, profile, status: hasUsername ? 'complete' : 'error' };
     } catch {
       return { userId: accountId, profile: null, status: 'error' };
-    } finally {
-      window.clearTimeout(timeout);
-      signal.removeEventListener('abort', onAbort);
     }
   }, [accountId, accessToken, hasGoogleIdentity]);
 
@@ -83,11 +92,11 @@ export function AuthProvider({ children }) {
   }, [needsAccountCheck, loadAccount]);
 
   const signUp = (email, password, username, dateOfBirth) =>
-    supabase.auth.signUp({
+    runAccountRequest(() => supabase.auth.signUp({
       email,
       password,
       options: { data: { username, date_of_birth: dateOfBirth } },
-    });
+    }));
 
   const signIn = (email, password) =>
     supabase.auth.signInWithPassword({ email, password });
@@ -119,6 +128,35 @@ export function AuthProvider({ children }) {
     }
   }
 
+  async function confirmGoogleProfile() {
+    const updated = await loadAccount();
+    if (updated.status === 'complete') {
+      setAccount((current) => current?.userId === accountId ? updated : current);
+      return { error: null };
+    }
+    if (updated.status === 'pending') {
+      return { error: { message: 'Your account setup still needs to be saved. Try again.' } };
+    }
+    return {
+      needsVerification: true,
+      error: { message: 'We couldn’t confirm your account setup. Check again to continue.' },
+    };
+  }
+
+  async function finishGoogleProfile(username, dateOfBirth) {
+    try {
+      const client = createSessionDataClient(accessToken);
+      const result = await runAccountRequest((signal) => client.rpc('complete_google_profile', {
+        chosen_username: username, birth_date: dateOfBirth,
+      }).abortSignal(signal));
+      const alreadyCompleted = /^(Account setup is not required|Account setup has already been completed)$/.test(result.error?.message);
+      if (result.error && result.status >= 400 && result.status < 500 && !alreadyCompleted) return result;
+    } catch {
+      // A lost response can leave a completed profile in the database.
+    }
+    return confirmGoogleProfile();
+  }
+
   const profile = account?.userId === accountId ? account.profile : null;
   const value = {
     session,
@@ -129,20 +167,8 @@ export function AuthProvider({ children }) {
     loading,
     profileSetup: !accountId ? 'complete' : account?.userId === accountId ? account.status : 'loading',
     retryAccountCheck: () => setAccount(null),
-    finishGoogleProfile: async (username, dateOfBirth) => {
-      const client = createSessionDataClient(accessToken);
-      const result = await client.rpc('complete_google_profile', {
-        chosen_username: username, birth_date: dateOfBirth,
-      });
-      if (!result.error) {
-        const updated = await loadAccount();
-        setAccount((current) => current?.userId === accountId ? updated : current);
-        if (updated.status === 'pending') {
-          return { error: { message: 'Could not confirm your account setup. Please refresh and try again.' } };
-        }
-      }
-      return result;
-    },
+    confirmGoogleProfile,
+    finishGoogleProfile,
     signUp,
     signIn,
     signInWithGoogle,

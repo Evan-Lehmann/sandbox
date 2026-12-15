@@ -6,7 +6,7 @@ const fields = [
   { name: 'birthYear', label: 'Year', digits: 4, hint: 'YYYY', autoComplete: 'bday-year' },
 ];
 
-export default function BirthDateFields({ id, initialDate = '', issue, onChange }) {
+export default function BirthDateFields({ id, initialDate = '', issue, onChange, disabled }) {
   const initialValues = splitBirthDate(initialDate);
   const hintId = `${id}-hint`;
 
@@ -22,7 +22,7 @@ export default function BirthDateFields({ id, initialDate = '', issue, onChange 
   }
 
   return (
-    <fieldset className="auth-page-field auth-birth-date" aria-describedby={hintId} onChange={onChange} onPaste={handlePaste}>
+    <fieldset className="auth-page-field auth-birth-date" aria-describedby={hintId} onChange={onChange} onPaste={handlePaste} disabled={disabled}>
       <legend>Date of birth</legend>
       <div className="auth-birth-date-inputs">
         {fields.map(({ name, label, digits, hint, autoComplete }) => (

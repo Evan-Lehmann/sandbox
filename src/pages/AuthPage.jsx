@@ -10,6 +10,7 @@ import './GuestHomePage.css';
 import './AuthPage.css';
 
 const GOOGLE_RETURN_KEY = 'wagerly.googleReturnTo';
+const SIGNUP_UNCONFIRMED = 'We couldn’t confirm your sign-up. If you received a confirmation email, open its link. Otherwise, try again.';
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,15}$/;
 const FIELD_HINTS = {
   email: 'Enter a valid email address.',
@@ -130,10 +131,13 @@ export default function AuthPage({ mode }) {
         ? await signUp(email, password, username, birthDate.date)
         : await signIn(email, password);
 
-      if (authError) setError(authError.message);
-      else if (isSignUp && !data.session) setConfirmationSent(true);
-    } catch {
-      setError('We couldn’t reach Wagerly. Try again.');
+      if (authError) {
+        setError(isSignUp && authError.name === 'AuthRetryableFetchError' ? SIGNUP_UNCONFIRMED : authError.message);
+      } else if (isSignUp && !data.session) {
+        setConfirmationSent(true);
+      }
+    } catch (error) {
+      setError(isSignUp && error?.name === 'TimeoutError' ? SIGNUP_UNCONFIRMED : 'We couldn’t reach Wagerly. Try again.');
     } finally {
       setPending(null);
     }

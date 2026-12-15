@@ -7,26 +7,30 @@ import './GuestHomePage.css';
 import './AuthPage.css';
 
 export default function CompleteGoogleProfile() {
-  const { finishGoogleProfile, profile, signOut } = useAuth();
+  const { finishGoogleProfile, confirmGoogleProfile, profile, signOut } = useAuth();
   const [username, setUsername] = useState('');
   const [birthDateIssue, setBirthDateIssue] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
     setBirthDateIssue(null);
     const form = event.currentTarget;
-    const { date, issue } = readBirthDate(new FormData(form));
-    if (issue) {
-      setBirthDateIssue(issue);
-      form.elements[issue.field].focus();
+    const birthDate = needsVerification ? null : readBirthDate(new FormData(form));
+    if (birthDate?.issue) {
+      setBirthDateIssue(birthDate.issue);
+      form.elements[birthDate.issue.field].focus();
       return;
     }
     setBusy(true);
     try {
-      const { error: failure } = await finishGoogleProfile(username, date);
+      const { error: failure, needsVerification: checkAgain } = needsVerification
+        ? await confirmGoogleProfile()
+        : await finishGoogleProfile(username, birthDate.date);
+      setNeedsVerification(!!checkAgain);
       if (failure) {
         if (/^You must be 18 or older\.?$/.test(failure.message)) {
           setBirthDateIssue({ field: 'birthYear', message: 'You must be 18 or older.' });
@@ -57,6 +61,7 @@ export default function CompleteGoogleProfile() {
               value={username}
               onValueChange={setUsername}
               aria-describedby="google-username-hint"
+              disabled={needsVerification}
             />
             <p id="google-username-hint" className="auth-page-hint">3–15 letters, numbers or underscores.</p>
           </div>
@@ -65,10 +70,11 @@ export default function CompleteGoogleProfile() {
             initialDate={profile?.date_of_birth ?? ''}
             issue={birthDateIssue}
             onChange={birthDateIssue ? () => setBirthDateIssue(null) : undefined}
+            disabled={needsVerification}
           />
           {error && <p className="auth-page-error" role="alert">{error}</p>}
           <button className="auth-page-button auth-page-submit" disabled={busy}>
-            {busy ? 'Please wait…' : 'Continue'}
+            {busy ? 'Please wait…' : needsVerification ? 'Check again' : 'Continue'}
           </button>
         </form>
         <p className="auth-page-switch">
