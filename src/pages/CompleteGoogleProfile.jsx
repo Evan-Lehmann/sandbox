@@ -40,7 +40,7 @@ export default function CompleteGoogleProfile() {
           <div className="auth-page-field">
             <label htmlFor="google-username">Username</label>
             <input id="google-username" value={username} onChange={(event) => setUsername(event.target.value)}
-              autoComplete="username" autoCapitalize="none" pattern="[A-Za-z0-9_]{3,15}" maxLength={15}
+              autoComplete="off" autoCapitalize="none" pattern="[A-Za-z0-9_]{3,15}" maxLength={15}
               aria-describedby="google-username-hint" required />
             <p id="google-username-hint" className="auth-page-hint">3–15 letters, numbers or underscores.</p>
           </div>
