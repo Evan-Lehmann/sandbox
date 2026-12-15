@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
+import { AuthContext } from './AuthContext';
 import { createSessionDataClient, supabase } from '../lib/supabase';
 import { SIGN_IN_PATH } from '../lib/authRoutes';
 
-const AuthContext = createContext(undefined);
 const ACCOUNT_REQUEST_TIMEOUT_MS = 10000;
 
 async function runAccountRequest(request, controller = new AbortController()) {
@@ -178,12 +178,4 @@ export function AuthProvider({ children }) {
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (ctx === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return ctx;
 }
