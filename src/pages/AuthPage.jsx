@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import BirthDateFields from '../components/BirthDateFields';
-import { getBirthDateIssue, readBirthDate } from '../lib/birthDate';
+import { readBirthDate } from '../lib/birthDate';
 import { authDestination, authLink, SIGN_IN_PATH, SIGN_UP_PATH } from '../lib/authRoutes';
 import googleLogo from '../assets/google.svg';
 import './GuestHomePage.css';
@@ -64,7 +64,7 @@ export default function AuthPage({ mode }) {
   const emailError = fieldError?.name === 'email' ? fieldError.message : null;
   const passwordError = fieldError?.name === 'password' ? fieldError.message : null;
   const usernameError = fieldError?.name === 'username' ? fieldError.message : null;
-  const birthDateError = fieldError?.name === 'birthDate' ? fieldError.message : null;
+  const birthDateIssue = fieldError?.name === 'birthDate' ? fieldError : null;
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -97,7 +97,7 @@ export default function AuthPage({ mode }) {
 
     const formElement = event.currentTarget;
     function showFieldError(input, message) {
-      setFieldError({ name: input.dataset.field ?? input.name, message });
+      setFieldError({ name: input.dataset.field ?? input.name, field: input.name, message });
       input.focus();
     }
 
@@ -112,22 +112,21 @@ export default function AuthPage({ mode }) {
     const form = new FormData(formElement);
     const email = form.get('email').trim();
     const password = form.get('password');
-    const birthDate = isSignUp ? readBirthDate(form) : null;
 
     if (isSignUp && usernameTaken) {
       showFieldError(formElement.elements.username, 'Username already taken.');
       return;
     }
-    const birthDateIssue = isSignUp ? getBirthDateIssue(birthDate) : null;
-    if (birthDateIssue) {
-      showFieldError(formElement.elements[birthDateIssue.field], birthDateIssue.message);
+    const birthDate = isSignUp ? readBirthDate(form) : null;
+    if (birthDate?.issue) {
+      showFieldError(formElement.elements[birthDate.issue.field], birthDate.issue.message);
       return;
     }
 
     setPending('email');
     try {
       const { data, error: authError } = isSignUp
-        ? await signUp(email, password, username, birthDate)
+        ? await signUp(email, password, username, birthDate.date)
         : await signIn(email, password);
 
       if (authError) setError(authError.message);
@@ -229,8 +228,8 @@ export default function AuthPage({ mode }) {
               </div>
               <BirthDateFields
                 id="auth-birth-date"
-                error={birthDateError}
-                onChange={birthDateError ? () => setFieldError(null) : undefined}
+                issue={birthDateIssue}
+                onChange={birthDateIssue ? () => setFieldError(null) : undefined}
               />
             </>
           )}

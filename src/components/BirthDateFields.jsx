@@ -6,7 +6,7 @@ const fields = [
   { name: 'birthYear', label: 'Year', digits: 4, hint: 'YYYY', autoComplete: 'bday-year' },
 ];
 
-export default function BirthDateFields({ id, initialDate = '', error, onChange }) {
+export default function BirthDateFields({ id, initialDate = '', issue, onChange }) {
   const initialValues = splitBirthDate(initialDate);
   const hintId = `${id}-hint`;
 
@@ -31,7 +31,8 @@ export default function BirthDateFields({ id, initialDate = '', error, onChange 
             name={name}
             data-field="birthDate"
             aria-label={label}
-            aria-invalid={!!error || undefined}
+            aria-invalid={issue?.field === name || undefined}
+            aria-describedby={issue?.field === name ? hintId : undefined}
             inputMode="numeric"
             maxLength={digits}
             pattern={digits === 4 ? '[0-9]{4}' : '[0-9]{1,2}'}
@@ -42,8 +43,8 @@ export default function BirthDateFields({ id, initialDate = '', error, onChange 
           />
         ))}
       </div>
-      <p id={hintId} className={error ? 'auth-page-error' : 'auth-page-hint'} role={error ? 'alert' : undefined}>
-        {error || 'You must be 18 or older.'}
+      <p id={hintId} className={issue ? 'auth-page-error' : 'auth-page-hint'} role={issue ? 'alert' : undefined}>
+        {issue?.message ?? 'You must be 18 or older.'}
       </p>
     </fieldset>
   );

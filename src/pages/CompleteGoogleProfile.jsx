@@ -1,35 +1,34 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import BirthDateFields from '../components/BirthDateFields';
-import { getBirthDateIssue, readBirthDate } from '../lib/birthDate';
+import { readBirthDate } from '../lib/birthDate';
 import './GuestHomePage.css';
 import './AuthPage.css';
 
 export default function CompleteGoogleProfile() {
   const { finishGoogleProfile, profile, signOut } = useAuth();
   const [username, setUsername] = useState('');
-  const [birthDateError, setBirthDateError] = useState('');
+  const [birthDateIssue, setBirthDateIssue] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
-    setBirthDateError('');
+    setBirthDateIssue(null);
     const form = event.currentTarget;
-    const birthDate = readBirthDate(new FormData(form));
-    const birthDateIssue = getBirthDateIssue(birthDate);
-    if (birthDateIssue) {
-      setBirthDateError(birthDateIssue.message);
-      form.elements[birthDateIssue.field].focus();
+    const { date, issue } = readBirthDate(new FormData(form));
+    if (issue) {
+      setBirthDateIssue(issue);
+      form.elements[issue.field].focus();
       return;
     }
     setBusy(true);
     try {
-      const { error: failure } = await finishGoogleProfile(username, birthDate);
+      const { error: failure } = await finishGoogleProfile(username, date);
       if (failure) {
         if (/^You must be 18 or older\.?$/.test(failure.message)) {
-          setBirthDateError('You must be 18 or older.');
+          setBirthDateIssue({ field: 'birthYear', message: 'You must be 18 or older.' });
           form.elements.birthYear.focus();
         } else {
           setError(failure.code === '23505' ? 'Username already taken.' : failure.message);
@@ -60,8 +59,8 @@ export default function CompleteGoogleProfile() {
           <BirthDateFields
             id="google-birth-date"
             initialDate={profile?.date_of_birth ?? ''}
-            error={birthDateError}
-            onChange={() => setBirthDateError('')}
+            issue={birthDateIssue}
+            onChange={birthDateIssue ? () => setBirthDateIssue(null) : undefined}
           />
           {error && <p className="auth-page-error" role="alert">{error}</p>}
           <button className="auth-page-button auth-page-submit" disabled={busy}>
