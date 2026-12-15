@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import BirthDateFields from '../components/BirthDateFields';
-import { readBirthDate } from '../lib/birthDate';
+import { getBirthDateIssue, readBirthDate } from '../lib/birthDate';
 import './GuestHomePage.css';
 import './AuthPage.css';
 
@@ -18,16 +18,22 @@ export default function CompleteGoogleProfile() {
     setBirthDateError('');
     const form = event.currentTarget;
     const birthDate = readBirthDate(new FormData(form));
-    if (!birthDate) {
-      setBirthDateError('Enter a valid date of birth.');
-      form.elements.birthDay.focus();
+    const birthDateIssue = getBirthDateIssue(birthDate);
+    if (birthDateIssue) {
+      setBirthDateError(birthDateIssue.message);
+      form.elements[birthDateIssue.field].focus();
       return;
     }
     setBusy(true);
     try {
       const { error: failure } = await finishGoogleProfile(username, birthDate);
       if (failure) {
-        setError(failure.code === '23505' ? 'Username already taken.' : failure.message);
+        if (/^You must be 18 or older\.?$/.test(failure.message)) {
+          setBirthDateError('You must be 18 or older.');
+          form.elements.birthYear.focus();
+        } else {
+          setError(failure.code === '23505' ? 'Username already taken.' : failure.message);
+        }
       }
     } catch {
       setError('Could not finish setting up your account. Please try again.');

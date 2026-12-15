@@ -23,3 +23,19 @@ export function readBirthDate(form) {
   if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== isoDate) return null;
   return isoDate;
 }
+
+export function getBirthDateIssue(isoDate) {
+  if (!isoDate) return { field: 'birthDay', message: 'Enter a valid date of birth.' };
+
+  const birthday = new Date(`${isoDate}T00:00:00`);
+  const today = new Date();
+  if (birthday > today) return { field: 'birthYear', message: 'Date of birth can’t be in the future.' };
+
+  const yearDifference = today.getFullYear() - birthday.getFullYear();
+  const birthdayPassed = today.getMonth() > birthday.getMonth() ||
+    (today.getMonth() === birthday.getMonth() && today.getDate() >= birthday.getDate());
+  if (yearDifference < 18 || (yearDifference === 18 && !birthdayPassed)) {
+    return { field: 'birthYear', message: 'You must be 18 or older.' };
+  }
+  return null;
+}

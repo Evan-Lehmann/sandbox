@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import BirthDateFields from '../components/BirthDateFields';
-import { readBirthDate } from '../lib/birthDate';
+import { getBirthDateIssue, readBirthDate } from '../lib/birthDate';
 import { authDestination, authLink, SIGN_IN_PATH, SIGN_UP_PATH } from '../lib/authRoutes';
 import googleLogo from '../assets/google.svg';
 import './GuestHomePage.css';
@@ -32,15 +32,6 @@ function storeGoogleReturnTo(path) {
   } catch {
     // Sign-in can still return to the homepage if browser storage is unavailable.
   }
-}
-
-function isOldEnough(date) {
-  const birthday = new Date(`${date}T00:00:00`);
-  const today = new Date();
-  const yearDifference = today.getFullYear() - birthday.getFullYear();
-  const birthdayPassed = today.getMonth() > birthday.getMonth() ||
-    (today.getMonth() === birthday.getMonth() && today.getDate() >= birthday.getDate());
-  return yearDifference > 18 || (yearDifference === 18 && birthdayPassed);
 }
 
 function FieldHint({ id, hint, error }) {
@@ -127,12 +118,9 @@ export default function AuthPage({ mode }) {
       showFieldError(formElement.elements.username, 'Username already taken.');
       return;
     }
-    if (isSignUp && !birthDate) {
-      showFieldError(formElement.elements.birthDay, FIELD_HINTS.birthDate);
-      return;
-    }
-    if (isSignUp && !isOldEnough(birthDate)) {
-      showFieldError(formElement.elements.birthYear, 'You must be 18 or older.');
+    const birthDateIssue = isSignUp ? getBirthDateIssue(birthDate) : null;
+    if (birthDateIssue) {
+      showFieldError(formElement.elements[birthDateIssue.field], birthDateIssue.message);
       return;
     }
 
