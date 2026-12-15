@@ -1,6 +1,6 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { AuthContext } from './AuthContext';
-import { createSessionDataClient, supabase } from '../lib/supabase';
+import { checkSessionUser, createSessionDataClient, supabase } from '../lib/supabase';
 import { SIGN_IN_PATH, storeGoogleReturn } from '../lib/authRoutes';
 
 const ACCOUNT_REQUEST_TIMEOUT_MS = 10000;
@@ -56,13 +56,16 @@ function isMissingGoogleProfileDetails(profile) {
 
 export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(null);
+  const [sessionCheck, setSessionCheck] = useState(null);
   const [account, setAccount] = useState(null);
   const [setupPreview, setSetupPreview] = useState(readSetupPreview);
+  const activeAccessToken = useRef(null);
   const session = auth?.session ?? null;
-  const loading = auth === null;
   const user = session?.user ?? null;
   const accountId = user && !user.is_anonymous ? user.id : null;
   const accessToken = session?.access_token;
+  const sessionStatus = accountId ? (sessionCheck?.userId === accountId ? sessionCheck.status : 'loading') : null;
+  const loading = auth === null || sessionStatus === 'loading';
   const currentAccount = account?.userId === accountId ? account : null;
   const needsAccountCheck = Boolean(accountId && !currentAccount);
   const hasGoogleIdentity = user?.app_metadata?.provider === 'google'
@@ -107,10 +110,13 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      activeAccessToken.current = nextSession?.access_token ?? null;
       setAuth({ event, session: nextSession });
+      setSessionCheck((current) => current?.userId === nextSession?.user?.id ? current : null);
       setAccount((current) => current?.userId === nextSession?.user?.id ? current : null);
-      if (event === 'SIGNED_OUT') {
+      if (!nextSession) {
         rememberPendingSetup(null);
+        storeGoogleReturn(null);
         setSetupPreview(null);
       }
     });
@@ -118,13 +124,50 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    if (sessionStatus !== 'loading') return;
+    const controller = new AbortController();
+    let cancelled = false;
+
+    async function verifySession() {
+      const status = await runAccountRequest((signal) => checkSessionUser(accountId, accessToken, signal), controller)
+        .catch(() => 'error');
+      if (cancelled || activeAccessToken.current !== accessToken) return;
+
+      if (status !== 'invalid') {
+        setSessionCheck({ userId: accountId, status });
+        return;
+      }
+
+      // Let the SDK remove its persisted session and notify other tabs.
+      await runAccountRequest(() => supabase.auth.signOut({ scope: 'local' }), controller).catch(() => {});
+      if (cancelled || activeAccessToken.current !== accessToken) return;
+
+      // Keep the rejected session out of this page even if local sign-out failed.
+      activeAccessToken.current = null;
+      rememberPendingSetup(null);
+      storeGoogleReturn(null);
+      setSetupPreview(null);
+      setAccount(null);
+      setAuth({ event: 'SIGNED_OUT', session: null });
+    }
+
+    void verifySession();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [accountId, accessToken, sessionStatus]);
+
+  useEffect(() => {
     if (!needsAccountCheck) return;
     const controller = new AbortController();
     let cancelled = false;
     loadAccount(controller, (profile) => {
-      if (!cancelled && !controller.signal.aborted) setSetupPreview({ userId: accountId, profile });
+      if (!cancelled && !controller.signal.aborted && activeAccessToken.current === accessToken) {
+        setSetupPreview({ userId: accountId, profile });
+      }
     }).then((result) => {
-      if (cancelled) return;
+      if (cancelled || activeAccessToken.current !== accessToken) return;
       setAccount(result);
       if (result.status === 'pending') rememberPendingSetup(accountId);
       if (result.status === 'complete') {
@@ -136,7 +179,7 @@ export function AuthProvider({ children }) {
       cancelled = true;
       controller.abort();
     };
-  }, [accountId, needsAccountCheck, loadAccount]);
+  }, [accountId, accessToken, needsAccountCheck, loadAccount]);
 
   const signUp = (email, password, username, dateOfBirth) =>
     runAccountRequest(() => supabase.auth.signUp({
@@ -218,12 +261,16 @@ export function AuthProvider({ children }) {
     user,
     profile,
     balanceDollars: profile ? profile.balance_cents / 100 : 0,
-    isAuthenticated: Boolean(accountId),
+    isAuthenticated: sessionStatus === 'verified',
     loading,
     authEvent: auth?.event,
+    sessionStatus,
     profileSetup,
     showGoogleSetup: profileSetup === 'pending' || (Boolean(preview) && profileSetup !== 'complete'),
-    retryAccountCheck: () => setAccount(null),
+    retryAccountCheck: () => {
+      if (sessionStatus === 'error') setSessionCheck(null);
+      setAccount(null);
+    },
     confirmGoogleProfile,
     finishGoogleProfile,
     signUp,
