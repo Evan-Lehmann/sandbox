@@ -89,7 +89,7 @@ export function AuthProvider({ children }) {
     user: session?.user ?? null,
     profile,
     balanceDollars: profile ? profile.balance_cents / 100 : 0,
-    isAuthenticated: !!session,
+    isAuthenticated: Boolean(session?.user && !session.user.is_anonymous),
     loading,
     profileSetup: !session?.user || session.user.is_anonymous
       ? 'complete'

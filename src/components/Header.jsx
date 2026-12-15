@@ -40,14 +40,18 @@ export default function Header() {
           end
           className={({ isActive }) => `nav-link${isActive && !modalOpen ? ' nav-link-active' : ''}`}
         >
-          Play
+          {isAuthenticated ? 'Play' : 'Home'}
         </NavLink>
-        <NavLink to="/leaderboard" className={({ isActive }) => `nav-link${isActive ? ' nav-link-active' : ''}`}>
-          Leaderboard
-        </NavLink>
-        <NavLink to="/promotions" className={({ isActive }) => `nav-link${isActive ? ' nav-link-active' : ''}`}>
-          Promotions
-        </NavLink>
+        {isAuthenticated && (
+          <>
+            <NavLink to="/leaderboard" className={({ isActive }) => `nav-link${isActive ? ' nav-link-active' : ''}`}>
+              Leaderboard
+            </NavLink>
+            <NavLink to="/promotions" className={({ isActive }) => `nav-link${isActive ? ' nav-link-active' : ''}`}>
+              Promotions
+            </NavLink>
+          </>
+        )}
       </nav>
 
       <div className="header-right">
@@ -82,9 +86,11 @@ export default function Header() {
           )}
         </div>
 
-        <NavLink to="/deposit" className="nav-button nav-button-primary">
-          Deposit
-        </NavLink>
+        {isAuthenticated && (
+          <NavLink to="/deposit" className="nav-button nav-button-primary">
+            Deposit
+          </NavLink>
+        )}
       </div>
 
     </header>
