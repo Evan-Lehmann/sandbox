@@ -4,13 +4,13 @@ import { useAuth } from '../context/AuthContext';
 import BirthDateFields from '../components/BirthDateFields';
 import SignUpUsernameInput from '../components/SignUpUsernameInput';
 import { readBirthDate } from '../lib/birthDate';
+import { PLAYER_HANDLE_PATTERN } from '../lib/playerHandle';
 import { authDestination, authLink, SIGN_IN_PATH, SIGN_UP_PATH, storeGoogleReturn } from '../lib/authRoutes';
 import googleLogo from '../assets/google.svg';
 import './GuestHomePage.css';
 import './AuthPage.css';
 
 const SIGNUP_UNCONFIRMED = 'We couldn’t confirm your sign-up. If you received a confirmation email, open its link. Otherwise, try again.';
-const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,15}$/;
 const FIELD_HINTS = {
   email: 'Enter a valid email address.',
   password: 'Use at least 8 characters.',
@@ -58,7 +58,7 @@ export default function AuthPage({ mode, googleCallback }) {
   }, [googleCallback, loading]);
 
   useEffect(() => {
-    if (!isSignUp || !USERNAME_PATTERN.test(username)) return;
+    if (!isSignUp || !PLAYER_HANDLE_PATTERN.test(username)) return;
 
     let cancelled = false;
     const timer = window.setTimeout(async () => {
@@ -85,10 +85,13 @@ export default function AuthPage({ mode, googleCallback }) {
       input.focus();
     }
 
-    const invalidInput = Array.from(formElement.elements).find((input) => input.willValidate && !input.validity.valid);
+    const invalidInput = Array.from(formElement.elements).find((input) => input.name === 'playerHandle'
+      ? !PLAYER_HANDLE_PATTERN.test(username)
+      : input.willValidate && !input.validity.valid);
     if (invalidInput) {
       const field = invalidInput.dataset.field ?? invalidInput.name;
-      const message = invalidInput.validity.valueMissing ? 'Required.' : FIELD_HINTS[field];
+      const required = field === 'playerHandle' ? !username : invalidInput.validity.valueMissing;
+      const message = required ? 'Required.' : FIELD_HINTS[field];
       showFieldError(invalidInput, message);
       return;
     }
@@ -161,6 +164,7 @@ export default function AuthPage({ mode, googleCallback }) {
         <h1 ref={headingRef} tabIndex={-1}>{title}</h1>
         <form
           className="auth-page-form"
+          autoComplete={isSignUp ? 'off' : undefined}
           onSubmit={handleSubmit}
           onChange={(event) => {
             if (event.target.name === fieldError?.name) setFieldError(null);

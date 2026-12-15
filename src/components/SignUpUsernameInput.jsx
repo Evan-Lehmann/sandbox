@@ -1,26 +1,45 @@
-export default function SignUpUsernameInput({ onValueChange, ...props }) {
-  function clearAutofill(input) {
-    if (!input.matches(':autofill')) return false;
+import { useLayoutEffect, useRef } from 'react';
+import { PLAYER_HANDLE_PATTERN } from '../lib/playerHandle';
 
-    input.value = '';
-    onValueChange('');
-    return true;
-  }
+function restoreChosenValue(input, value) {
+  if (input && input.value !== value) input.value = value;
+}
+
+export default function SignUpUsernameInput({ value, onValueChange, ...props }) {
+  const inputRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const restore = () => restoreChosenValue(inputRef.current, value);
+    restore();
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, [value]);
 
   return (
     <input
       {...props}
+      ref={inputRef}
       name="playerHandle"
+      value={value}
+      data-empty-handle={value === '' ? '' : undefined}
       autoComplete="off"
       autoCapitalize="none"
+      autoCorrect="off"
       spellCheck={false}
-      pattern="[A-Za-z0-9_]{3,15}"
+      pattern={PLAYER_HANDLE_PATTERN.source}
       maxLength={15}
       required
-      onFocus={(event) => clearAutofill(event.currentTarget)}
+      onAnimationStart={(event) => restoreChosenValue(event.currentTarget, value)}
+      onBlur={(event) => restoreChosenValue(event.currentTarget, value)}
+      onFocus={(event) => restoreChosenValue(event.currentTarget, value)}
       onChange={(event) => {
-        const input = event.currentTarget;
-        if (!clearAutofill(input)) onValueChange(input.value);
+        const { currentTarget: input, nativeEvent } = event;
+        if (input !== input.ownerDocument.activeElement || input.matches(':autofill') || !nativeEvent.isTrusted
+          || nativeEvent.inputType === 'insertReplacementText') {
+          restoreChosenValue(input, value);
+          return;
+        }
+        onValueChange(input.value);
       }}
     />
   );

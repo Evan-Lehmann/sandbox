@@ -94,6 +94,17 @@
 .auth-page-field input[name="playerHandle"]:autofill {
   box-shadow: inset 0 0 0 44px var(--auth-field-background);
   -webkit-text-fill-color: var(--guest-foreground);
+  animation: auth-handle-autofill 1ms;
+}
+
+.auth-page-field input[data-empty-handle]:autofill {
+  -webkit-text-fill-color: transparent;
+}
+
+/* Detect native autofill before focus, without animating the field visually. */
+@keyframes auth-handle-autofill {
+  from { --handle-autofill-detected: 0; }
+  to { --handle-autofill-detected: 1; }
 }
 
 .auth-page-field input:focus-visible {

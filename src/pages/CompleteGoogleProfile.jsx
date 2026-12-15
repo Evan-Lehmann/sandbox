@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import BirthDateFields from '../components/BirthDateFields';
 import SignUpUsernameInput from '../components/SignUpUsernameInput';
 import { readBirthDate } from '../lib/birthDate';
+import { PLAYER_HANDLE_PATTERN } from '../lib/playerHandle';
 import './GuestHomePage.css';
 import './AuthPage.css';
 
@@ -48,6 +49,11 @@ export default function CompleteGoogleProfile() {
     setError('');
     setBirthDateIssue(null);
     const form = event.currentTarget;
+    if (!needsVerification && !PLAYER_HANDLE_PATTERN.test(username)) {
+      setError(username ? 'Use 3–15 letters, numbers or underscores.' : 'Enter a username.');
+      form.elements.playerHandle.focus();
+      return;
+    }
     const birthDate = needsVerification ? null : readBirthDate(new FormData(form));
     if (birthDate?.issue) {
       setBirthDateIssue(birthDate.issue);
@@ -82,7 +88,7 @@ export default function CompleteGoogleProfile() {
       </header>
       <main className="auth-page-content">
         <h1 ref={headingRef} tabIndex={-1}>Complete your account</h1>
-        <form className="auth-page-form" onSubmit={handleSubmit}>
+        <form className="auth-page-form" autoComplete="off" onSubmit={handleSubmit}>
           <div className="auth-page-field">
             <label htmlFor="google-player-handle">Username</label>
             <SignUpUsernameInput
