@@ -1,28 +1,10 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { AuthContext } from './AuthContext';
 import { checkSessionUser, createSessionDataClient, supabase } from '../lib/supabase';
+import { resolveAccountView } from '../lib/accountView';
 import { SIGN_IN_PATH, storeGoogleReturn } from '../lib/authRoutes';
 
 const ACCOUNT_REQUEST_TIMEOUT_MS = 10000;
-const GOOGLE_SETUP_PENDING_KEY = 'wagerly.pendingGoogleSetup';
-
-function readSetupPreview() {
-  try {
-    const userId = sessionStorage.getItem(GOOGLE_SETUP_PENDING_KEY);
-    return userId ? { userId, profile: null } : null;
-  } catch {
-    return null;
-  }
-}
-
-function rememberPendingSetup(userId) {
-  try {
-    if (userId) sessionStorage.setItem(GOOGLE_SETUP_PENDING_KEY, userId);
-    else sessionStorage.removeItem(GOOGLE_SETUP_PENDING_KEY);
-  } catch {
-    // Storage is only a hint for showing the form while the account is checked.
-  }
-}
 
 async function runAccountRequest(request, controller = new AbortController()) {
   const { signal } = controller;
@@ -58,14 +40,16 @@ export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(null);
   const [sessionCheck, setSessionCheck] = useState(null);
   const [account, setAccount] = useState(null);
-  const [setupPreview, setSetupPreview] = useState(readSetupPreview);
+  const [setupPreview, setSetupPreview] = useState(null);
   const activeAccessToken = useRef(null);
   const session = auth?.session ?? null;
   const user = session?.user ?? null;
   const accountId = user && !user.is_anonymous ? user.id : null;
   const accessToken = session?.access_token;
-  const sessionStatus = accountId ? (sessionCheck?.userId === accountId ? sessionCheck.status : 'loading') : null;
-  const loading = auth === null || sessionStatus === 'loading';
+  const sessionStatus = accountId
+    ? (sessionCheck?.userId === accountId ? sessionCheck.status : 'loading')
+    : (auth === null ? 'initializing' : 'guest');
+  const loading = sessionStatus === 'initializing' || sessionStatus === 'loading';
   const currentAccount = account?.userId === accountId ? account : null;
   const needsAccountCheck = Boolean(accountId && !currentAccount);
   const hasGoogleIdentity = user?.app_metadata?.provider === 'google'
@@ -114,10 +98,9 @@ export function AuthProvider({ children }) {
       setAuth({ event, session: nextSession });
       setSessionCheck((current) => current?.userId === nextSession?.user?.id ? current : null);
       setAccount((current) => current?.userId === nextSession?.user?.id ? current : null);
+      setSetupPreview((current) => current?.userId === nextSession?.user?.id ? current : null);
       if (!nextSession) {
-        rememberPendingSetup(null);
         storeGoogleReturn(null);
-        setSetupPreview(null);
       }
     });
     return () => listener.subscription.unsubscribe();
@@ -144,7 +127,6 @@ export function AuthProvider({ children }) {
 
       // Keep the rejected session out of this page even if local sign-out failed.
       activeAccessToken.current = null;
-      rememberPendingSetup(null);
       storeGoogleReturn(null);
       setSetupPreview(null);
       setAccount(null);
@@ -169,9 +151,7 @@ export function AuthProvider({ children }) {
     }).then((result) => {
       if (cancelled || activeAccessToken.current !== accessToken) return;
       setAccount(result);
-      if (result.status === 'pending') rememberPendingSetup(accountId);
       if (result.status === 'complete') {
-        rememberPendingSetup(null);
         setSetupPreview(null);
       }
     });
@@ -225,7 +205,6 @@ export function AuthProvider({ children }) {
   async function confirmGoogleProfile() {
     const updated = await loadAccount();
     if (updated.status === 'complete') {
-      if (readSetupPreview()?.userId === accountId) rememberPendingSetup(null);
       setSetupPreview((current) => current?.userId === accountId ? null : current);
       setAccount((current) => current?.userId === accountId ? updated : current);
       return { error: null };
@@ -264,9 +243,8 @@ export function AuthProvider({ children }) {
     isAuthenticated: sessionStatus === 'verified',
     loading,
     authEvent: auth?.event,
-    sessionStatus,
+    accountView: resolveAccountView({ sessionStatus, profileSetup, setupObserved: Boolean(preview) }),
     profileSetup,
-    showGoogleSetup: profileSetup === 'pending' || (Boolean(preview) && profileSetup !== 'complete'),
     retryAccountCheck: () => {
       if (sessionStatus === 'error') setSessionCheck(null);
       setAccount(null);

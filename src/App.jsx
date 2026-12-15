@@ -27,26 +27,24 @@ const OWN_LAYOUT_ROUTES = ['/geowager', '/checkers', SIGN_IN_PATH, SIGN_UP_PATH]
 
 function App() {
   const location = useLocation();
-  const { user, isAuthenticated, loading, authEvent, sessionStatus, profileSetup, showGoogleSetup } = useAuth();
+  const { user, accountView, authEvent } = useAuth();
   const isHome = Boolean(matchPath('/', location.pathname));
   const isSignIn = Boolean(matchPath(SIGN_IN_PATH, location.pathname));
-  const isAuthEntry = isSignIn || Boolean(matchPath(SIGN_UP_PATH, location.pathname));
   const googleCallback = isSignIn && location.key === 'default' ? initialGoogleCallback : null;
-  const isLobby = isAuthenticated && (isHome || Boolean(matchPath('/games', location.pathname)));
+  const isLobby = accountView === 'ready' && (isHome || Boolean(matchPath('/games', location.pathname)));
   const usesOwnLayout = OWN_LAYOUT_ROUTES.some((path) => matchPath(path, location.pathname));
-  const accountCheckFailed = sessionStatus === 'error' || (isAuthenticated && profileSetup === 'error');
-  const checkingAccount = loading || (isAuthenticated && profileSetup === 'loading');
-  const signedOutGoogleReturn = googleCallback && (authEvent === 'SIGNED_OUT'
-    || (googleCallback.resumed && !loading && sessionStatus === null));
 
-  if (isAuthenticated && showGoogleSetup) {
+  if (accountView === 'checking' || accountView === 'error') {
+    return <AccountCheckPage failed={accountView === 'error'} />;
+  }
+
+  if (accountView === 'setup') {
     return <CompleteGoogleProfile key={user.id} />;
   }
 
-  const showGuestHome = signedOutGoogleReturn || (googleCallback?.resumed && checkingAccount)
-    || (isHome && !accountCheckFailed && (!isAuthenticated || checkingAccount));
-
-  if (showGuestHome) {
+  const signedOutGoogleReturn = accountView === 'guest' && googleCallback
+    && (googleCallback.resumed || authEvent === 'SIGNED_OUT');
+  if ((accountView === 'guest' && isHome) || signedOutGoogleReturn) {
     return (
       <div className="app">
         <ScrollToTop />
@@ -54,11 +52,6 @@ function App() {
         {signedOutGoogleReturn && <Navigate to="/" replace />}
       </div>
     );
-  }
-
-  if ((loading && isAuthEntry) || sessionStatus === 'loading' || sessionStatus === 'error'
-    || (isAuthenticated && profileSetup !== 'complete')) {
-    return <AccountCheckPage failed={accountCheckFailed} />;
   }
 
   return (
