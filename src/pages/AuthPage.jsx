@@ -184,8 +184,7 @@ export default function AuthPage({ mode }) {
           className="auth-page-form"
           onSubmit={handleSubmit}
           onChange={(event) => {
-            const field = event.target.dataset.field ?? event.target.name;
-            if (field === fieldError?.name) setFieldError(null);
+            if (event.target.name === fieldError?.name) setFieldError(null);
           }}
           noValidate
         >
@@ -240,7 +239,11 @@ export default function AuthPage({ mode }) {
                   error={usernameError || (usernameTaken && 'Username already taken.')}
                 />
               </div>
-              <BirthDateFields id="auth-birth-date" error={birthDateError} />
+              <BirthDateFields
+                id="auth-birth-date"
+                error={birthDateError}
+                onChange={birthDateError ? () => setFieldError(null) : undefined}
+              />
             </>
           )}
           <button className="auth-page-button auth-page-submit" type="submit" disabled={loading || !!pending}>

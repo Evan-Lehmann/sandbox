@@ -75,6 +75,11 @@
   opacity: 1;
 }
 
+.auth-birth-date-inputs input::selection {
+  background: color-mix(in srgb, var(--guest-amber) 36%, var(--auth-field-background));
+  color: var(--guest-foreground);
+}
+
 .auth-page-field input[name="username"]:autofill {
   box-shadow: inset 0 0 0 44px var(--auth-field-background);
   -webkit-text-fill-color: var(--guest-foreground);

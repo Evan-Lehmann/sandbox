@@ -1,3 +1,5 @@
+import { splitBirthDate } from '../lib/birthDate';
+
 const fields = [
   { name: 'birthMonth', label: 'Month', digits: 2, hint: 'MM', autoComplete: 'bday-month' },
   { name: 'birthDay', label: 'Day', digits: 2, hint: 'DD', autoComplete: 'bday-day' },
@@ -5,12 +7,22 @@ const fields = [
 ];
 
 export default function BirthDateFields({ id, initialDate = '', error, onChange }) {
-  const [year, month, day] = initialDate.split('-');
-  const initialValues = { birthMonth: month, birthDay: day, birthYear: year };
+  const initialValues = splitBirthDate(initialDate);
   const hintId = `${id}-hint`;
 
+  function handlePaste(event) {
+    const values = splitBirthDate(event.clipboardData.getData('text/plain'));
+    if (!values) return;
+
+    event.preventDefault();
+    for (const { name } of fields) {
+      event.currentTarget.elements.namedItem(name).value = values[name];
+    }
+    onChange?.();
+  }
+
   return (
-    <fieldset className="auth-page-field auth-birth-date" aria-describedby={hintId} onChange={onChange}>
+    <fieldset className="auth-page-field auth-birth-date" aria-describedby={hintId} onChange={onChange} onPaste={handlePaste}>
       <legend>Date of birth</legend>
       <div className="auth-birth-date-inputs">
         {fields.map(({ name, label, digits, hint, autoComplete }) => (
@@ -25,7 +37,7 @@ export default function BirthDateFields({ id, initialDate = '', error, onChange 
             pattern={digits === 4 ? '[0-9]{4}' : '[0-9]{1,2}'}
             placeholder={hint}
             autoComplete={autoComplete}
-            defaultValue={initialValues[name] || ''}
+            defaultValue={initialValues?.[name] ?? ''}
             required
           />
         ))}
