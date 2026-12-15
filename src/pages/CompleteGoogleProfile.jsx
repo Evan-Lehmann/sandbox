@@ -8,7 +8,7 @@ import './GuestHomePage.css';
 import './AuthPage.css';
 
 export default function CompleteGoogleProfile() {
-  const { finishGoogleProfile, confirmGoogleProfile, profile, signOut } = useAuth();
+  const { finishGoogleProfile, confirmGoogleProfile, profile, profileSetup, retryAccountCheck, signOut } = useAuth();
   const navigate = useNavigate();
   const headingRef = useRef(null);
   const [username, setUsername] = useState('');
@@ -17,6 +17,8 @@ export default function CompleteGoogleProfile() {
   const [busy, setBusy] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [needsVerification, setNeedsVerification] = useState(false);
+  const checking = profileSetup === 'loading';
+  const checkFailed = profileSetup === 'error';
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -38,6 +40,11 @@ export default function CompleteGoogleProfile() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (checking) return;
+    if (checkFailed) {
+      retryAccountCheck();
+      return;
+    }
     setError('');
     setBirthDateIssue(null);
     const form = event.currentTarget;
@@ -95,8 +102,9 @@ export default function CompleteGoogleProfile() {
             disabled={needsVerification}
           />
           {error && <p className="auth-page-error" role="alert">{error}</p>}
-          <button className="auth-page-button auth-page-submit" disabled={busy || signingOut}>
-            {busy ? 'Please wait…' : needsVerification ? 'Check again' : 'Continue'}
+          {checkFailed && <p className="auth-page-error" role="alert">We couldn’t check your account. Try again to continue.</p>}
+          <button className="auth-page-button auth-page-submit" disabled={checking || busy || signingOut} formNoValidate={checkFailed}>
+            {checkFailed ? 'Try again' : busy ? 'Please wait…' : needsVerification ? 'Check again' : 'Continue'}
           </button>
         </form>
         <p className="auth-page-switch">

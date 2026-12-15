@@ -27,7 +27,7 @@ const OWN_LAYOUT_ROUTES = ['/geowager', '/checkers', SIGN_IN_PATH, SIGN_UP_PATH]
 
 function App() {
   const location = useLocation();
-  const { isAuthenticated, loading, authEvent, profileSetup } = useAuth();
+  const { user, isAuthenticated, loading, authEvent, profileSetup, showGoogleSetup } = useAuth();
   const isHome = Boolean(matchPath('/', location.pathname));
   const isSignIn = Boolean(matchPath(SIGN_IN_PATH, location.pathname));
   const isAuthEntry = isSignIn || Boolean(matchPath(SIGN_UP_PATH, location.pathname));
@@ -47,8 +47,8 @@ function App() {
     return <Navigate to="/" replace />;
   }
 
-  if (isAuthenticated && profileSetup === 'pending') {
-    return <CompleteGoogleProfile />;
+  if (isAuthenticated && showGoogleSetup) {
+    return <CompleteGoogleProfile key={user.id} />;
   }
 
   if ((loading && isAuthEntry) || (isAuthenticated && profileSetup !== 'complete')) {

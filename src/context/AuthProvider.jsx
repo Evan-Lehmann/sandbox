@@ -4,6 +4,25 @@ import { createSessionDataClient, supabase } from '../lib/supabase';
 import { SIGN_IN_PATH, storeGoogleReturn } from '../lib/authRoutes';
 
 const ACCOUNT_REQUEST_TIMEOUT_MS = 10000;
+const GOOGLE_SETUP_PENDING_KEY = 'wagerly.pendingGoogleSetup';
+
+function readSetupPreview() {
+  try {
+    const userId = sessionStorage.getItem(GOOGLE_SETUP_PENDING_KEY);
+    return userId ? { userId, profile: null } : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberPendingSetup(userId) {
+  try {
+    if (userId) sessionStorage.setItem(GOOGLE_SETUP_PENDING_KEY, userId);
+    else sessionStorage.removeItem(GOOGLE_SETUP_PENDING_KEY);
+  } catch {
+    // Storage is only a hint for showing the form while the account is checked.
+  }
+}
 
 async function runAccountRequest(request, controller = new AbortController()) {
   const { signal } = controller;
@@ -31,42 +50,58 @@ function readProfile(userId, client = supabase) {
     .maybeSingle();
 }
 
+function isMissingGoogleProfileDetails(profile) {
+  return !profile?.username?.trim() || !profile?.date_of_birth;
+}
+
 export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(null);
   const [account, setAccount] = useState(null);
+  const [setupPreview, setSetupPreview] = useState(readSetupPreview);
   const session = auth?.session ?? null;
   const loading = auth === null;
   const user = session?.user ?? null;
   const accountId = user && !user.is_anonymous ? user.id : null;
   const accessToken = session?.access_token;
-  const needsAccountCheck = !!accountId && account?.userId !== accountId;
+  const currentAccount = account?.userId === accountId ? account : null;
+  const needsAccountCheck = Boolean(accountId && !currentAccount);
   const hasGoogleIdentity = user?.app_metadata?.provider === 'google'
     || user?.app_metadata?.providers?.includes('google')
     || user?.identities?.some((identity) => identity.provider === 'google');
 
-  const loadAccount = useCallback(async (controller) => {
+  const loadAccount = useCallback(async (controller, onSetupPending) => {
+    let profile = null;
+    let setupConfirmed = false;
     try {
       // The auth event already supplied a token. These queries can skip the SDK's session lookup.
       const client = createSessionDataClient(accessToken);
       const [profileResult, setupResult] = await runAccountRequest((signal) => Promise.all([
-        readProfile(accountId, client).abortSignal(signal),
+        readProfile(accountId, client).abortSignal(signal).then((result) => {
+          if (!result.error) {
+            profile = result.data;
+            if (hasGoogleIdentity && isMissingGoogleProfileDetails(profile)) onSetupPending?.(profile);
+          }
+          return result;
+        }),
         hasGoogleIdentity
-          ? client.rpc('google_profile_pending').abortSignal(signal)
+          ? client.rpc('google_profile_pending').abortSignal(signal).then((result) => {
+            setupConfirmed = !result.error && result.data === true;
+            if (setupConfirmed) onSetupPending?.(profile);
+            return result;
+          })
           : { data: false, error: null },
       ]), controller);
-      const profile = profileResult.error ? null : profileResult.data;
-      const hasUsername = Boolean(profile?.username?.trim());
 
       if (setupResult.error || typeof setupResult.data !== 'boolean') {
         return { userId: accountId, profile, status: 'error' };
       }
       // Recheck the profile so an OAuth session alone never opens the lobby.
-      if (setupResult.data || (hasGoogleIdentity && !profileResult.error && (!hasUsername || !profile?.date_of_birth))) {
+      if (setupConfirmed || (hasGoogleIdentity && !profileResult.error && isMissingGoogleProfileDetails(profile))) {
         return { userId: accountId, profile, status: 'pending' };
       }
-      return { userId: accountId, profile, status: hasUsername ? 'complete' : 'error' };
+      return { userId: accountId, profile, status: profile?.username?.trim() ? 'complete' : 'error' };
     } catch {
-      return { userId: accountId, profile: null, status: 'error' };
+      return { userId: accountId, profile, status: setupConfirmed ? 'pending' : 'error' };
     }
   }, [accountId, accessToken, hasGoogleIdentity]);
 
@@ -74,6 +109,10 @@ export function AuthProvider({ children }) {
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setAuth({ event, session: nextSession });
       setAccount((current) => current?.userId === nextSession?.user?.id ? current : null);
+      if (event === 'SIGNED_OUT') {
+        rememberPendingSetup(null);
+        setSetupPreview(null);
+      }
     });
     return () => listener.subscription.unsubscribe();
   }, []);
@@ -82,14 +121,22 @@ export function AuthProvider({ children }) {
     if (!needsAccountCheck) return;
     const controller = new AbortController();
     let cancelled = false;
-    loadAccount(controller).then((result) => {
-      if (!cancelled) setAccount(result);
+    loadAccount(controller, (profile) => {
+      if (!cancelled && !controller.signal.aborted) setSetupPreview({ userId: accountId, profile });
+    }).then((result) => {
+      if (cancelled) return;
+      setAccount(result);
+      if (result.status === 'pending') rememberPendingSetup(accountId);
+      if (result.status === 'complete') {
+        rememberPendingSetup(null);
+        setSetupPreview(null);
+      }
     });
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [needsAccountCheck, loadAccount]);
+  }, [accountId, needsAccountCheck, loadAccount]);
 
   const signUp = (email, password, username, dateOfBirth) =>
     runAccountRequest(() => supabase.auth.signUp({
@@ -135,6 +182,8 @@ export function AuthProvider({ children }) {
   async function confirmGoogleProfile() {
     const updated = await loadAccount();
     if (updated.status === 'complete') {
+      if (readSetupPreview()?.userId === accountId) rememberPendingSetup(null);
+      setSetupPreview((current) => current?.userId === accountId ? null : current);
       setAccount((current) => current?.userId === accountId ? updated : current);
       return { error: null };
     }
@@ -161,7 +210,9 @@ export function AuthProvider({ children }) {
     return confirmGoogleProfile();
   }
 
-  const profile = account?.userId === accountId ? account.profile : null;
+  const preview = hasGoogleIdentity && setupPreview?.userId === accountId ? setupPreview : null;
+  const profile = currentAccount ? currentAccount.profile : preview?.profile ?? null;
+  const profileSetup = accountId ? currentAccount?.status ?? 'loading' : 'complete';
   const value = {
     session,
     user,
@@ -170,7 +221,8 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(accountId),
     loading,
     authEvent: auth?.event,
-    profileSetup: !accountId ? 'complete' : account?.userId === accountId ? account.status : 'loading',
+    profileSetup,
+    showGoogleSetup: profileSetup === 'pending' || (Boolean(preview) && profileSetup !== 'complete'),
     retryAccountCheck: () => setAccount(null),
     confirmGoogleProfile,
     finishGoogleProfile,
