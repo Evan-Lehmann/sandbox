@@ -166,7 +166,7 @@ export default function AuthPage({ mode }) {
   }
 
   return (
-    <div className="guest-home">
+    <div className="guest-home auth-page">
       <header className="guest-home-wrap guest-home-header">
         <Link className="guest-home-wordmark" to="/" aria-label="Wagerly home">
           wagerly<span>.gg</span>

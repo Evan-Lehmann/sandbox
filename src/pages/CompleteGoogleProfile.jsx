@@ -30,7 +30,7 @@ export default function CompleteGoogleProfile() {
   }
 
   return (
-    <div className="guest-home">
+    <div className="guest-home auth-page">
       <header className="guest-home-wrap guest-home-header">
         <span className="guest-home-wordmark">wagerly<span>.gg</span></span>
       </header>
