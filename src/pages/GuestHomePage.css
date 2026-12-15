@@ -4,7 +4,7 @@
   --guest-secondary: #b8bdc5;
   --guest-muted: #969da7;
   --guest-amber: #ffca5c;
-  --guest-line: #343940;
+  --guest-line: rgb(205 216 234 / 10%);
   display: flex;
   flex: 1;
   flex-direction: column;
