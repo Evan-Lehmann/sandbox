@@ -147,7 +147,7 @@
 }
 
 .guest-home-tile {
-  --tile-width: clamp(52px, 22cqw, 138px);
+  --tile-width: clamp(65px, 24cqw, 144px);
   position: absolute;
   top: 48%;
   left: 50%;
@@ -176,10 +176,11 @@
   position: absolute;
   inset: auto 5% 17%;
   color: #f5f7f8;
-  font-size: clamp(7.5px, calc(var(--tile-width) * .086), 13px);
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+  font-size: clamp(7px, calc(var(--tile-width) * .086), 13px);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: .04em;
+  letter-spacing: .01em;
   text-align: center;
   text-transform: uppercase;
   white-space: nowrap;
@@ -196,26 +197,26 @@
 
 .guest-home-tile[data-slot="-2"],
 .guest-home-tile[data-slot="2"] {
-  --tile-y: clamp(44px, 10cqw, 62px);
+  --tile-y: clamp(19px, 7cqw, 43px);
   --tile-scale: .86;
   --tile-depth: 1;
 }
 
 .guest-home-tile[data-slot="-1"],
 .guest-home-tile[data-slot="1"] {
-  --tile-y: clamp(10px, 3.4cqw, 18px);
+  --tile-y: 4px;
   --tile-scale: .94;
   --tile-depth: 2;
 }
 
 .guest-home-tile[data-slot="-2"] {
-  --tile-x: -37.5cqw;
-  --tile-angle: -14deg;
+  --tile-x: -36cqw;
+  --tile-angle: -16deg;
 }
 
 .guest-home-tile[data-slot="-1"] {
-  --tile-x: -21.5cqw;
-  --tile-angle: -8deg;
+  --tile-x: -20cqw;
+  --tile-angle: -9deg;
 }
 
 .guest-home-tile[data-slot="0"] {
@@ -227,13 +228,13 @@
 }
 
 .guest-home-tile[data-slot="1"] {
-  --tile-x: 21.5cqw;
-  --tile-angle: 8deg;
+  --tile-x: 20cqw;
+  --tile-angle: 9deg;
 }
 
 .guest-home-tile[data-slot="2"] {
-  --tile-x: 37.5cqw;
-  --tile-angle: 14deg;
+  --tile-x: 36cqw;
+  --tile-angle: 16deg;
 }
 
 .guest-home-tile--battleship {
@@ -259,6 +260,14 @@
 .guest-home-tile--golf {
   --tile-edge: #829c4d;
   --tile-bg: #202918;
+}
+
+@container (max-width: 300px) {
+  .guest-home-tile--word-hunt .guest-home-tile-title {
+    max-width: 5ch;
+    margin-inline: auto;
+    white-space: normal;
+  }
 }
 
 .guest-wins {
@@ -397,7 +406,7 @@
   .guest-home-copy h1 { max-width: 14ch; }
   .guest-home-copy p { margin-top: 12px; }
   .guest-home a.guest-home-sign-up { margin-top: 16px; }
-  .guest-home-fan { min-height: clamp(240px, 52vw, 300px); }
+  .guest-home-fan { min-height: 240px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
