@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import BirthDateFields from '../components/BirthDateFields';
+import { readBirthDate } from '../lib/birthDate';
 import { authDestination, authLink, SIGN_IN_PATH, SIGN_UP_PATH } from '../lib/authRoutes';
 import googleLogo from '../assets/google.svg';
 import './GuestHomePage.css';
@@ -104,14 +106,14 @@ export default function AuthPage({ mode }) {
 
     const formElement = event.currentTarget;
     function showFieldError(input, message) {
-      setFieldError({ name: input.name, message });
+      setFieldError({ name: input.dataset.field ?? input.name, message });
       input.focus();
     }
 
     const invalidInput = Array.from(formElement.elements).find((input) => input.willValidate && !input.validity.valid);
     if (invalidInput) {
-      const { valueMissing, badInput } = invalidInput.validity;
-      const message = valueMissing && !badInput ? 'Required.' : FIELD_HINTS[invalidInput.name];
+      const field = invalidInput.dataset.field ?? invalidInput.name;
+      const message = invalidInput.validity.valueMissing ? 'Required.' : FIELD_HINTS[field];
       showFieldError(invalidInput, message);
       return;
     }
@@ -119,14 +121,18 @@ export default function AuthPage({ mode }) {
     const form = new FormData(formElement);
     const email = form.get('email').trim();
     const password = form.get('password');
-    const birthDate = form.get('birthDate');
+    const birthDate = isSignUp ? readBirthDate(form) : null;
 
     if (isSignUp && usernameTaken) {
       showFieldError(formElement.elements.username, 'Username already taken.');
       return;
     }
+    if (isSignUp && !birthDate) {
+      showFieldError(formElement.elements.birthDay, FIELD_HINTS.birthDate);
+      return;
+    }
     if (isSignUp && !isOldEnough(birthDate)) {
-      showFieldError(formElement.elements.birthDate, 'You must be 18 or older.');
+      showFieldError(formElement.elements.birthYear, 'You must be 18 or older.');
       return;
     }
 
@@ -178,7 +184,8 @@ export default function AuthPage({ mode }) {
           className="auth-page-form"
           onSubmit={handleSubmit}
           onChange={(event) => {
-            if (event.target.name === fieldError?.name) setFieldError(null);
+            const field = event.target.dataset.field ?? event.target.name;
+            if (field === fieldError?.name) setFieldError(null);
           }}
           noValidate
         >
@@ -233,19 +240,7 @@ export default function AuthPage({ mode }) {
                   error={usernameError || (usernameTaken && 'Username already taken.')}
                 />
               </div>
-              <div className="auth-page-field">
-                <label htmlFor="auth-birth-date">Date of birth</label>
-                <input
-                  id="auth-birth-date"
-                  name="birthDate"
-                  type="date"
-                  autoComplete="bday"
-                  aria-describedby="auth-birth-date-hint"
-                  aria-invalid={!!birthDateError || undefined}
-                  required
-                />
-                <FieldHint id="auth-birth-date-hint" hint="You must be 18 or older." error={birthDateError} />
-              </div>
+              <BirthDateFields id="auth-birth-date" error={birthDateError} />
             </>
           )}
           <button className="auth-page-button auth-page-submit" type="submit" disabled={loading || !!pending}>

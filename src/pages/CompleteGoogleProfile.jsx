@@ -1,18 +1,28 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import BirthDateFields from '../components/BirthDateFields';
+import { readBirthDate } from '../lib/birthDate';
 import './GuestHomePage.css';
 import './AuthPage.css';
 
 export default function CompleteGoogleProfile() {
   const { finishGoogleProfile, profile, signOut } = useAuth();
   const [username, setUsername] = useState('');
-  const [birthDate, setBirthDate] = useState(profile?.date_of_birth ?? '');
+  const [birthDateError, setBirthDateError] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
+    setBirthDateError('');
+    const form = event.currentTarget;
+    const birthDate = readBirthDate(new FormData(form));
+    if (!birthDate) {
+      setBirthDateError('Enter a valid date of birth.');
+      form.elements.birthDay.focus();
+      return;
+    }
     setBusy(true);
     try {
       const { error: failure } = await finishGoogleProfile(username, birthDate);
@@ -41,12 +51,12 @@ export default function CompleteGoogleProfile() {
               aria-describedby="google-username-hint" required />
             <p id="google-username-hint" className="auth-page-hint">3–15 letters, numbers or underscores.</p>
           </div>
-          <div className="auth-page-field">
-            <label htmlFor="google-birth-date">Date of birth</label>
-            <input id="google-birth-date" type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)}
-              autoComplete="bday" aria-describedby="google-birth-date-hint" required />
-            <p id="google-birth-date-hint" className="auth-page-hint">You must be 18 or older.</p>
-          </div>
+          <BirthDateFields
+            id="google-birth-date"
+            initialDate={profile?.date_of_birth ?? ''}
+            error={birthDateError}
+            onChange={() => setBirthDateError('')}
+          />
           {error && <p className="auth-page-error" role="alert">{error}</p>}
           <button className="auth-page-button auth-page-submit" disabled={busy}>
             {busy ? 'Please wait…' : 'Continue'}
