@@ -22,7 +22,7 @@ export default function GuestRecentWins({ games }) {
 
     return (
       <li className="guest-win" key={player}>
-        <span className={`guest-win-icon guest-home-tile--${game.id}`}>
+        <span className={`guest-win-icon game-art--${game.id}`}>
           <img src={game.art} alt="" draggable="false" />
         </span>
         <span className="guest-win-details">

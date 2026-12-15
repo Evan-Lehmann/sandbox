@@ -6,7 +6,7 @@ import { useUI } from '../context/UIContext';
 import { authLink, SIGN_IN_PATH } from '../lib/authRoutes';
 import logo from '../assets/logo.png';
 
-export default function Header() {
+export default function Header({ lobby = false }) {
   const { isAuthenticated, profile, balanceDollars, signOut } = useAuth();
   const { modalOpen } = useUI();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -31,14 +31,20 @@ export default function Header() {
   return (
     <header className="header">
       <div className="header-left">
-        <img src={logo} alt="wagerly.gg" className="logo" draggable="false" />
+        {lobby ? (
+          <Link className="guest-home-wordmark" to="/">
+            wagerly<span>.gg</span>
+          </Link>
+        ) : (
+          <img src={logo} alt="wagerly.gg" className="logo" draggable="false" />
+        )}
       </div>
 
       <nav className="header-center">
         <NavLink
           to="/"
           end
-          className={({ isActive }) => `nav-link${isActive && !modalOpen ? ' nav-link-active' : ''}`}
+          className={({ isActive }) => `nav-link${(isActive || lobby) && !modalOpen ? ' nav-link-active' : ''}`}
         >
           {isAuthenticated ? 'Play' : 'Home'}
         </NavLink>
@@ -57,8 +63,14 @@ export default function Header() {
       <div className="header-right">
         <div className="account-menu" ref={menuRef}>
           {isAuthenticated ? (
-            <button className="ticker" onClick={() => setMenuOpen((open) => !open)}>
-              <User size={16} color="white" />
+            <button
+              type="button"
+              className="ticker"
+              aria-label={`Account, balance $${balanceDollars.toFixed(2)}`}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <User size={16} aria-hidden="true" />
               <span className="ticker-value">${balanceDollars.toFixed(2)}</span>
             </button>
           ) : (

@@ -1,6 +1,5 @@
 import { matchPath, Routes, Route, useLocation } from 'react-router-dom';
 import Header from './components/Header';
-import PromoBanner from './components/PromoBanner';
 import GamesPage from './components/GamesPage';
 import LeaderboardPage from './pages/LeaderboardPage';
 import GeoWagerPage from './pages/GeoWagerPage';
@@ -28,6 +27,7 @@ function App() {
   const location = useLocation();
   const { isAuthenticated, loading, profileSetup } = useAuth();
   const isHome = Boolean(matchPath('/', location.pathname));
+  const isLobby = isAuthenticated && (isHome || Boolean(matchPath('/games', location.pathname)));
   const usesOwnLayout = OWN_LAYOUT_ROUTES.some((path) => matchPath(path, location.pathname));
   const showChrome = !usesOwnLayout && (!isHome || (!loading && isAuthenticated));
 
@@ -35,12 +35,7 @@ function App() {
   if (loading) {
     home = <main className="game-access-status" role="status">Checking your session…</main>;
   } else if (isAuthenticated) {
-    home = (
-      <div className="page-content home-content">
-        <PromoBanner />
-        <GamesPage />
-      </div>
-    );
+    home = <GamesPage />;
   }
 
   if (isAuthenticated && profileSetup !== 'complete') {
@@ -51,15 +46,15 @@ function App() {
   }
 
   return (
-    <div className="app">
+    <div className={isLobby ? 'app app--lobby' : 'app'}>
       <ScrollToTop />
-      {showChrome && <Header />}
+      {showChrome && <Header lobby={isLobby} />}
       <Routes>
         <Route path="/" element={home} />
         <Route path={SIGN_IN_PATH} element={<AuthPage key="signin" mode="signin" />} />
         <Route path={SIGN_UP_PATH} element={<AuthPage key="signup" mode="signup" />} />
         <Route element={<RequireAccount />}>
-          <Route path="/games" element={<div className="page-content home-content"><GamesPage /></div>} />
+          <Route path="/games" element={<GamesPage />} />
           <Route path="/geowager" element={<GeoWagerPage />} />
           <Route path="/checkers" element={<CheckersPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />

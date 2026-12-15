@@ -1,10 +1,10 @@
 .guest-home {
-  --guest-background: #15171a;
-  --guest-foreground: #f4f5f6;
-  --guest-secondary: #b8bdc5;
+  --guest-background: var(--wagerly-background);
+  --guest-foreground: var(--wagerly-foreground);
+  --guest-secondary: var(--wagerly-secondary);
   --guest-muted: #969da7;
-  --guest-amber: #ffca5c;
-  --guest-line: rgb(205 216 234 / 10%);
+  --guest-amber: var(--wagerly-amber);
+  --guest-line: var(--wagerly-line);
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -46,7 +46,7 @@
 }
 
 .guest-home-wordmark span {
-  color: var(--guest-amber);
+  color: var(--wagerly-amber);
 }
 
 .guest-home-sign-in,
@@ -237,33 +237,8 @@
   --tile-angle: 16deg;
 }
 
-.guest-home-tile--battleship {
-  --tile-edge: #4087be;
-  --tile-bg: #0e1e2e;
-}
-
-.guest-home-tile--pool {
-  --tile-edge: #4a947c;
-  --tile-bg: #10231e;
-}
-
-.guest-home-tile--word-hunt {
-  --tile-edge: #795b95;
-  --tile-bg: #21172e;
-}
-
-.guest-home-tile--uno {
-  --tile-edge: #ae4444;
-  --tile-bg: #361316;
-}
-
-.guest-home-tile--golf {
-  --tile-edge: #829c4d;
-  --tile-bg: #202918;
-}
-
 @container (max-width: 300px) {
-  .guest-home-tile--word-hunt .guest-home-tile-title {
+  .game-art--word-hunt .guest-home-tile-title {
     max-width: 5ch;
     margin-inline: auto;
     white-space: normal;

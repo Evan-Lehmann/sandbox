@@ -1,32 +1,73 @@
-import GameCard from './GameCard';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import geowagerArt from '../assets/game-cards/geowager.webp';
+import checkersArt from '../assets/game-cards/checkers.webp';
+import { upcomingGames } from '../data/upcomingGames';
+import './GamesPage.css';
 
-const featuredGames = [
-  { title: 'GeoWager', to: '/geowager' },
-  { title: 'Checkers', to: '/checkers' },
+const playableGames = [
+  {
+    id: 'geowager',
+    title: 'GeoWager',
+    description: 'Guess the location from a street-level view.',
+    art: geowagerArt,
+    to: '/geowager',
+  },
+  {
+    id: 'checkers',
+    title: 'Checkers',
+    description: 'Capture pieces and crown your kings.',
+    art: checkersArt,
+    to: '/checkers',
+  },
 ];
-
-const upcomingGames = ['Subway Skater', 'Golf!', 'Flappy Pigeon', 'Shape Dash', 'Snake'];
 
 export default function GamesPage() {
   return (
     <main className="games-page">
-      <section aria-labelledby="featured-games-heading">
-        <div className="section-header">
-          <h2 id="featured-games-heading">Featured Games</h2>
-        </div>
-        <ul className="featured-games">
-          {featuredGames.map((game) => (
-            <GameCard key={game.title} title={game.title} to={game.to} />
-          ))}
-        </ul>
-      </section>
+      <h1 id="lobby-heading" className="lobby-heading">Games</h1>
+      <div className="lobby-library">
+        <section aria-label="Playable games">
+          <ul className="lobby-playable" role="list">
+            {playableGames.map(({ id, title, description, art, to }) => (
+              <li key={id}>
+                <Link
+                  className="lobby-game"
+                  to={to}
+                  data-game={id}
+                  aria-label={`Play ${title}`}
+                  aria-describedby={`lobby-${id}-description`}
+                >
+                  <span className="lobby-game-cover">
+                    <img src={art} alt="" draggable="false" />
+                  </span>
+                  <div className="lobby-game-copy">
+                    <h2>{title}</h2>
+                    <p id={`lobby-${id}-description`}>{description}</p>
+                  </div>
+                  <span className="lobby-game-action" aria-hidden="true">
+                    <span>Play</span> <ArrowRight size={16} strokeWidth={2} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <section className="upcoming-games-section" aria-labelledby="upcoming-games-heading">
-        <h2 id="upcoming-games-heading">Coming Soon</h2>
-        <ul className="upcoming-games">
-          {upcomingGames.map((title) => <GameCard key={title} title={title} />)}
-        </ul>
-      </section>
+        <section className="lobby-upcoming" aria-labelledby="upcoming-games-heading">
+          <h2 id="upcoming-games-heading">Coming soon</h2>
+          <ul className="lobby-upcoming-games" role="list">
+            {upcomingGames.map(({ id, title, art }) => (
+              <li className="lobby-upcoming-game" key={id}>
+                <span className={`lobby-upcoming-art game-art--${id}`}>
+                  <img src={art} alt="" draggable="false" />
+                </span>
+                <span>{title}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </main>
   );
 }

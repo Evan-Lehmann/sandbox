@@ -1,0 +1,295 @@
+.app--lobby {
+  --lobby-width: min(100% - 72px, 1040px);
+  --lobby-surface: #1d2024;
+  --lobby-raised: #272a2f;
+  --surface: var(--lobby-surface);
+  --surface-2: var(--lobby-raised);
+  --text-primary: var(--wagerly-foreground);
+  --text-secondary: var(--wagerly-secondary);
+  --text-muted: #969da7;
+  --border: var(--wagerly-line);
+  --border-strong: rgb(205 216 234 / 18%);
+  min-height: 100svh;
+  background: var(--wagerly-background);
+  color: var(--wagerly-foreground);
+  font: 500 14px/1.55 "Manrope", var(--font-body);
+}
+
+.app--lobby :is(a, button):focus-visible {
+  outline: 2px solid var(--wagerly-amber);
+  outline-offset: 4px;
+}
+
+.app--lobby .header {
+  width: var(--lobby-width);
+  height: auto;
+  min-height: 72px;
+  margin-inline: auto;
+  padding-inline: 0;
+  background: var(--wagerly-background);
+}
+
+.app--lobby .guest-home-wordmark {
+  color: var(--wagerly-foreground);
+  text-decoration: none;
+}
+
+.app--lobby .header .nav-link {
+  padding: 8px 11px;
+  border-radius: 7px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.app--lobby .nav-link-active,
+.app--lobby .nav-link-active:hover {
+  background: rgb(255 202 92 / 9%);
+  color: var(--wagerly-amber);
+}
+
+.app--lobby .header-right {
+  gap: 8px;
+}
+
+.app--lobby .header-right :is(.ticker, .nav-button) {
+  min-height: 38px;
+  padding: 0 12px;
+  border-color: var(--border-strong);
+  border-radius: 7px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.app--lobby .header-right :is(.ticker, .nav-button):hover {
+  background: var(--lobby-raised);
+}
+
+.app--lobby .ticker-value {
+  color: var(--wagerly-foreground);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.games-page {
+  flex: 1;
+  width: var(--lobby-width);
+  margin-inline: auto;
+  padding-block: clamp(34px, 5vw, 66px) clamp(42px, 6vw, 76px);
+}
+
+.lobby-heading {
+  margin: 0 0 24px;
+  font: 700 clamp(48px, 5.4vw, 68px)/.96 "Barlow Condensed", "Manrope", var(--font-body);
+  letter-spacing: -.018em;
+}
+
+.lobby-library {
+  display: grid;
+  grid-template-columns: minmax(0, 2.25fr) minmax(190px, 1fr);
+  align-items: start;
+  gap: clamp(28px, 6vw, 82px);
+}
+
+.lobby-playable,
+.lobby-upcoming-games {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lobby-playable {
+  gap: 12px;
+}
+
+.lobby-game {
+  --game-surface: #192b24;
+  display: grid;
+  grid-template-columns: clamp(72px, 12vw, 118px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(12px, 2vw, 23px);
+  min-height: 138px;
+  padding: 10px 16px 10px 10px;
+  border: 1px solid var(--wagerly-line);
+  border-radius: 13px;
+  background: var(--lobby-surface);
+  color: var(--wagerly-foreground);
+  text-decoration: none;
+}
+
+.lobby-game[data-game="checkers"] {
+  --game-surface: #32281e;
+}
+
+.lobby-game:hover {
+  border-color: var(--border-strong);
+  background: var(--lobby-raised);
+}
+
+.lobby-game-cover {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--game-surface);
+}
+
+.lobby-game-cover img {
+  display: block;
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  user-select: none;
+}
+
+.lobby-game-copy h2 {
+  margin: 0;
+  font: 800 clamp(18px, 2.3vw, 25px)/1.15 "Manrope", var(--font-body);
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+
+.lobby-game-copy p {
+  max-width: 34ch;
+  margin: 5px 0 0;
+  color: var(--wagerly-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.lobby-game-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 38px;
+  padding-inline: 13px;
+  border-radius: 7px;
+  background: var(--wagerly-amber);
+  color: #23201b;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.lobby-game:hover .lobby-game-action {
+  background: #ffda8c;
+}
+
+.lobby-upcoming h2 {
+  margin: 1px 0 14px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.015em;
+}
+
+.lobby-upcoming-games {
+  gap: 9px;
+}
+
+.lobby-upcoming-game {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--wagerly-secondary);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.lobby-upcoming-art {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--tile-bg);
+}
+
+.lobby-upcoming-art img {
+  display: block;
+  width: 33px;
+  height: 33px;
+  object-fit: contain;
+}
+
+.app--lobby .footer {
+  width: var(--lobby-width);
+  margin-inline: auto;
+  padding: 22px 0;
+}
+
+.app--lobby .footer-link {
+  opacity: 1;
+}
+
+@media (max-width: 900px) {
+  .app--lobby {
+    --lobby-width: min(100% - 42px, 1040px);
+  }
+}
+
+@media (max-width: 720px) {
+  .lobby-library {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+
+  .lobby-game {
+    min-height: 104px;
+  }
+
+  .lobby-upcoming-games {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 620px) {
+  .app--lobby .header-center {
+    justify-self: start;
+    column-gap: 5px;
+    margin-inline-start: -8px;
+  }
+}
+
+@media (max-width: 475px) {
+  .app--lobby {
+    --lobby-width: calc(100% - 32px);
+  }
+
+  .lobby-upcoming-games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lobby-game {
+    gap: 10px;
+    padding-inline-end: 10px;
+  }
+
+  .lobby-game-action {
+    min-width: 38px;
+    padding-inline: 10px;
+  }
+
+  .lobby-game-action span {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .app--lobby .guest-home-wordmark {
+    font-size: 21px;
+  }
+
+  .app--lobby .header-right :is(.ticker, .nav-button) {
+    padding-inline: 8px;
+  }
+
+  .app--lobby .ticker svg {
+    display: none;
+  }
+}

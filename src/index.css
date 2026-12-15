@@ -1,4 +1,9 @@
 :root {
+  --wagerly-background: #15171a;
+  --wagerly-foreground: #f4f5f6;
+  --wagerly-secondary: #b8bdc5;
+  --wagerly-amber: #ffca5c;
+  --wagerly-line: rgb(205 216 234 / 10%);
   --bg: #0b0a10;
   --surface: #15131d;
   --surface-2: #1d1a29;
@@ -14,6 +19,31 @@
   --radius: 14px;
   --font-display: "Space Grotesk", sans-serif;
   --font-body: "Inter", sans-serif;
+}
+
+.game-art--battleship {
+  --tile-edge: #4087be;
+  --tile-bg: #0e1e2e;
+}
+
+.game-art--pool {
+  --tile-edge: #4a947c;
+  --tile-bg: #10231e;
+}
+
+.game-art--word-hunt {
+  --tile-edge: #795b95;
+  --tile-bg: #21172e;
+}
+
+.game-art--uno {
+  --tile-edge: #ae4444;
+  --tile-bg: #361316;
+}
+
+.game-art--golf {
+  --tile-edge: #829c4d;
+  --tile-bg: #202918;
 }
 
 * {
