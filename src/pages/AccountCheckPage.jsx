@@ -4,18 +4,28 @@ import { useAuth } from '../context/AuthContext';
 import './GuestHomePage.css';
 import './AuthPage.css';
 
-export default function AccountCheckPage({ failed, googleCallback }) {
+const CHECK_STATUS_DELAY_MS = 2000;
+
+function AccountCheckStatus() {
+  const [showStatus, setShowStatus] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowStatus(true), CHECK_STATUS_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <p role="status">
+      {showStatus && <span className="auth-page-check-status">Checking your account…</span>}
+    </p>
+  );
+}
+
+export default function AccountCheckPage({ failed }) {
   const { retryAccountCheck, signOut } = useAuth();
   const navigate = useNavigate();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
-  const [showStatus, setShowStatus] = useState(false);
-
-  useEffect(() => {
-    if (failed) return;
-    const timer = window.setTimeout(() => setShowStatus(true), 400);
-    return () => window.clearTimeout(timer);
-  }, [failed]);
 
   async function leaveAccount() {
     setSigningOut(true);
@@ -50,9 +60,7 @@ export default function AccountCheckPage({ failed, googleCallback }) {
               </button>
             </p>
           </>
-        ) : (
-          <p role="status">{showStatus && (googleCallback ? 'Finishing with Google…' : 'Checking your account…')}</p>
-        )}
+        ) : <AccountCheckStatus />}
       </main>
     </div>
   );

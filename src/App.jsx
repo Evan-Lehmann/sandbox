@@ -52,7 +52,7 @@ function App() {
   }
 
   if ((loading && isAuthEntry) || (isAuthenticated && profileSetup !== 'complete')) {
-    return <AccountCheckPage failed={profileSetup === 'error'} googleCallback={Boolean(googleCallback)} />;
+    return <AccountCheckPage failed={profileSetup === 'error'} />;
   }
 
   return (
